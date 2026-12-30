@@ -146,7 +146,7 @@
       <p class="dica" style="margin-top:18px">Esta ferramenta não ensina a técnica. Aprenda com um curso ou profissional antes de atender.</p></main>`; },
 
     cliente: () => topo(atende() ? "Mensagens prontas" : "Seu primeiro cliente", "Mensagens para copiar e mandar no WhatsApp.") + `<main>
-      <section><h2>Quem envia</h2>${rotulo("Seu nome", "", entrada("nome", "", 'maxlength="40" autocomplete="given-name"'))}${rotulo("Sua cidade", "", entrada("cidade", "", 'maxlength="40"'))}</section>
+      <section><h2>Quem envia</h2><p class="dica">Preencha uma vez. O nome e a cidade entram sozinhos nas mensagens.</p>${rotulo("Seu nome", "", entrada("nome", "", 'maxlength="40" autocomplete="given-name"'))}${rotulo("Sua cidade", "", entrada("cidade", "", 'maxlength="40"'))}<p class="balao" id="amostra" role="status"></p></section>
       <div id="mensagens"></div>
       ${atende() ? "" : `<p class="nota">Se perguntarem, diga que está começando. Não invente experiência.</p>`}</main>`,
 
@@ -213,10 +213,14 @@
       por("cenarios", r.cenarios && n > 0 && r.fecha ? `<table><tr><td>Com ${n} no mês</td><td>${rs(r.cenarios.informado)}</td></tr>${n > 1 ? `<tr><td>Com ${Math.floor(n / 2)}, a metade</td><td>${rs(r.cenarios.metade)}</td></tr>` : ""}<tr><td>Mês sem nenhum</td><td>${rs(r.cenarios.nenhum)}</td></tr></table><p class="dica">Sobra do mês, antes de pagar a compra.</p>` : "");
     },
     cliente() {
-      por("mensagens", D.mensagens.map(([t], i) => atende() && i === 0 ? "" : `<section><h2>${t}</h2><p class="balao">${h(mensagem(i))}</p><button class="leve" data-acao="copiar" data-id="${i}">Copiar mensagem</button></section>`).join(""));
+      por("amostra", realce("Vai sair assim: “Oi! Aqui é {nome}, da higienização de estofados em {cidade}.”")); // junto dos campos: com o teclado aberto, as mensagens ficam fora da tela
+      por("mensagens", D.mensagens.map(([t], i) => `<section><h2>${t}</h2><p class="balao">${realce(modelo(i))}</p><button class="leve" data-acao="copiar" data-id="${i}">Copiar mensagem</button></section>`).join(""));
     }
   };
-  const mensagem = i => D.mensagens[i][1].replace("{cidade}", () => E.cidade.trim() || "[sua cidade]").replace("{nome}", () => E.nome.trim()).trim();
+  const DADO = { nome: "[seu nome]", cidade: "[sua cidade]" }, dado = k => E[k].trim() || DADO[k];
+  const preencher = t => t.replace(/\{(nome|cidade)\}/g, (_, k) => dado(k)), modelo = i => atende() && D.mensagens[i][2] || D.mensagens[i][1], mensagem = i => preencher(modelo(i));
+  // Na tela, nome e cidade aparecem marcados, para a pessoa ver onde entraram
+  const realce = t => h(t).replace(/\{(nome|cidade)\}/g, (_, k) => `<mark>${h(dado(k))}</mark>`);
   // Nada pode empurrar a tela de repente: o que muda abaixo do dedo cresce aos poucos;
   // o que muda acima é compensado na rolagem, para o ponto tocado não sair do lugar.
   let montando = false;
@@ -341,7 +345,7 @@
       E.pronto = true; E.caminho = ""; acoes.ir("lista");
     },
     desmarcar(grupo) { desmarcar(grupo); salvar(); mostrar(); avisar("Lista pronta para usar de novo"); },
-    copiar(i) { copiarTexto(mensagem(+i)); },
+    async copiar(i) { const t = mensagem(+i); if (await copiarTexto(t) && t.includes("[")) avisar("Copiado. Complete o que está entre colchetes"); },
     exportar() {
       const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(E)], { type: "application/json" }));
       a.href = u; a.download = "sofa-na-conta-copia.json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Cópia guardada nos downloads");
@@ -380,6 +384,6 @@
       ev.target.value = "";
     }
   });
-  globalThis.APP = { D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
+  globalThis.APP = { D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
   document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
 })();

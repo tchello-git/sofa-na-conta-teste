@@ -48,18 +48,19 @@
   globalThis.CLIENTES = { grupos, ideias };
   if (typeof APP === "undefined") return; // testes.js só confere os textos
 
-  const { h, telas, partes, acoes, copiarTexto, avisar } = APP;
-  const texto = t => t.replaceAll("{cidade}", () => APP.E.cidade.trim() || "[sua cidade]").replaceAll("{nome}", () => APP.E.nome.trim() || "[seu nome]");
-  const achar = id => { const [q, a, b] = id.split("-"); return texto(q === "m" ? grupos[a][2][b][2] : ideias[a][3]); };
-  const balao = id => `<p class="balao" data-cli="${id}">${h(achar(id))}</p>`, copiar = (id, nome) => `<button class="leve" data-acao="copiarCliente" data-id="${id}">${nome}</button>`;
+  const { telas, partes, acoes, copiarTexto, avisar, preencher, realce } = APP;
+  const modelo = id => { const [q, a, b] = id.split("-"); return q === "m" ? grupos[a][2][b][2] : ideias[a][3]; }, achar = id => preencher(modelo(id));
+  const balao = id => `<p class="balao" data-cli="${id}">${realce(modelo(id))}</p>`, copiar = (id, nome) => `<button class="leve" data-acao="copiarCliente" data-id="${id}">${nome}</button>`;
   const base = telas.cliente, refaz = partes.cliente;
   telas.cliente = () => {
     const tela = base(); let novo = "";
     if (APP.comprou("mensagens20")) novo += `<section><h2>Para conseguir serviço</h2><p class="dica">Escolha com quem vai falar. Complete o que estiver entre [colchetes] antes de enviar.</p>${grupos.map(([g, dica, l], a) => `<details><summary>${g} <b>${l.length}</b></summary><ul class="lista modelos"><li><p class="dica">${dica}</p></li>${l.map(([t, quando], b) => `<li><h3>${t}</h3><p class="dica">${quando}</p>${balao(`m-${a}-${b}`)}${copiar(`m-${a}-${b}`, "Copiar mensagem")}</li>`).join("")}</ul></details>`).join("")}</section>`;
     if (APP.comprou("ideias")) novo += `<section><h2>Ideias de antes e depois</h2><p class="dica">Dá para fazer com o celular. Na casa do cliente, peça autorização e não mostre pessoas, documentos nem o endereço.</p>${ideias.map(([t, tipo, passos], a) => `<details><summary>${t} <b>${tipo}</b></summary><ol class="roteiro">${passos.map(p => `<li>${p}</li>`).join("")}</ol><h3>Legenda</h3>${balao(`i-${a}`)}${copiar(`i-${a}`, "Copiar legenda")}</details>`).join("")}</section>`;
+    // Só no teste: sem isto, quem abre o endereço comum acha que existem apenas as mensagens básicas
+    if (!novo && VERSOES.teste) novo = `<section><h2>Primeiros Clientes</h2><p class="dica">Só para teste. Quem compra o complemento vê aqui mais 20 mensagens e 10 ideias de antes e depois.</p><div class="botoes"><button class="leve" data-acao="simular" data-id="clientes">Ver como quem comprou</button></div></section>`;
     return tela.replace('<div id="mensagens">', () => novo + '<div id="mensagens">');
   };
   // Ao digitar nome ou cidade, troca só o texto dos balões: as listas abertas continuam abertas
-  partes.cliente = () => { refaz(); APP.app.querySelectorAll("[data-cli]").forEach(e => { const t = achar(e.dataset.cli); if (e.textContent !== t) e.textContent = t; }); };
+  partes.cliente = () => { refaz(); APP.app.querySelectorAll("[data-cli]").forEach(e => { const t = achar(e.dataset.cli); if (e.textContent !== t) e.innerHTML = realce(modelo(e.dataset.cli)); }); };
   acoes.copiarCliente = async id => { const t = achar(id); if (await copiarTexto(t) && t.includes("[")) avisar("Copiado. Complete o que está entre colchetes"); };
 })();

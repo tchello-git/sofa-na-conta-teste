@@ -287,3 +287,5 @@ main:focus{outline:0}
 .ver-como{margin:20px 0 10px;font-size:16px}
 .modelos h3,details>h3{margin:0 0 4px;font-size:17px}.modelos .dica{margin-bottom:12px}.modelos li:nth-child(2){border-top:0;padding-top:4px}.modelos li:first-child{padding:4px 0 14px}
 .roteiro{margin:4px 0 20px;padding-left:22px}.roteiro li{padding:5px 0 5px 4px}.roteiro li::marker{color:var(--acao);font-weight:700}details>h3+.balao{margin-top:8px}
+.balao mark{background:none;color:var(--acao);font-weight:700}
+#amostra{margin-top:20px}
