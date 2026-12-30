@@ -213,7 +213,7 @@
       por("cenarios", r.cenarios && n > 0 && r.fecha ? `<table><tr><td>Com ${n} no mês</td><td>${rs(r.cenarios.informado)}</td></tr>${n > 1 ? `<tr><td>Com ${Math.floor(n / 2)}, a metade</td><td>${rs(r.cenarios.metade)}</td></tr>` : ""}<tr><td>Mês sem nenhum</td><td>${rs(r.cenarios.nenhum)}</td></tr></table><p class="dica">Sobra do mês, antes de pagar a compra.</p>` : "");
     },
     cliente() {
-      por("amostra", realce("Vai sair assim: “Oi! Aqui é {nome}, da higienização de estofados em {cidade}.”")); // junto dos campos: com o teclado aberto, as mensagens ficam fora da tela
+      por("amostra", realce("Vai sair assim: “Oi! Aqui é {nome}, da limpeza de sofá em {cidade}.”")); // junto dos campos: com o teclado aberto, as mensagens ficam fora da tela
       por("mensagens", D.mensagens.map(([t], i) => `<section><h2>${t}</h2><p class="balao">${realce(modelo(i))}</p><button class="leve" data-acao="copiar" data-id="${i}">Copiar mensagem</button></section>`).join(""));
     }
   };

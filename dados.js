@@ -35,10 +35,10 @@ globalThis.DADOS = {
   ],
   // Todas usam {nome} e {cidade}: a pessoa preenche e vê mudar. O terceiro texto, quando existe, é para quem já atende
   mensagens: [
-    ["Avisar conhecidos", "Oi! Aqui é {nome}. Comecei a trabalhar com higienização de estofados em {cidade}. Se você ou alguém próximo estiver precisando, me manda uma foto que eu passo a proposta. Agradeço!",
-      "Oi! Aqui é {nome}. Estou com horário livre para higienização de sofá, colchão e cadeira em {cidade}. Se você ou alguém próximo estiver precisando, me manda uma foto que eu passo a proposta. Agradeço!"],
-    ["Pedir as fotos", "Oi! Aqui é {nome}, da higienização de estofados em {cidade}. Consigo te passar o valor certinho. Me manda uma foto de frente, uma de perto das manchas, a etiqueta do tecido se tiver, e o seu bairro?"],
-    ["Depois do serviço", "Aqui é {nome}, da higienização de estofados em {cidade}. Agradeço a confiança! Ficou como você esperava? Se puder, me manda uma avaliação em uma frase. Posso usar as fotos do antes e depois, sem mostrar a sua casa?"]
+    ["Avisar conhecidos", "Oi, tudo bem? Aqui é {nome}. Comecei a trabalhar com limpeza de sofá, colchão e cadeira aqui em {cidade}. Se tiver algum aí precisando, me manda uma foto que eu te falo quanto fica 😊",
+      "Oi, tudo bem? Aqui é {nome}. Tenho horário essa semana pra limpeza de sofá e colchão aqui em {cidade}. Tá precisando ou conhece alguém? Me manda uma foto que eu te falo quanto fica 😊"],
+    ["Pedir as fotos", "Oi! Aqui é {nome}, da limpeza de sofá em {cidade}. Pra eu te passar o valor certinho, me manda uma foto dele inteiro, uma de perto das manchas e me fala seu bairro? Se achar a etiqueta do tecido, manda também."],
+    ["Depois do serviço", "Oi! Aqui é {nome}. E aí, gostou de como ficou? Se puder, me escreve uma frase contando, que ajuda muito quem ainda não me conhece aqui em {cidade}. E posso mostrar as fotos do antes e depois? Não aparece nada da sua casa."]
   ],
   usada: ["Ver a máquina ligada", "Testar a sucção com água", "Procurar vazamento", "Conferir a voltagem", "Pedir nota ou comprovante", "Perguntar por peças e assistência na sua cidade"],
   sair: ["Endereço e onde estacionar", "Tomada e voltagem", "Todo o kit no carro ou na mochila", "Valor combinado por mensagem", "Fotos do estofado antes de começar"],
