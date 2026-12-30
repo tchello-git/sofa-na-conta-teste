@@ -9,8 +9,8 @@
   };
   // "pronta" só vira true quando o conteúdo existir no app. Até lá, a parte aparece só no modo de teste.
   const partes = {
-    mensagens20: { nome: "20 mensagens para conseguir os primeiros serviços", pronta: false },
-    ideias: { nome: "10 ideias de antes e depois", pronta: false },
+    mensagens20: { nome: "20 mensagens para conseguir os primeiros serviços", pronta: true },
+    ideias: { nome: "10 ideias de antes e depois", pronta: true },
     retorno: { nome: "Retorno para orçamento sem resposta", pronta: false },
     posservico: { nome: "Cuidados e lembrete para refazer", pronta: false },
     recibo: { nome: "Recibo do serviço", pronta: false },

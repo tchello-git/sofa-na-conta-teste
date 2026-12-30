@@ -104,7 +104,7 @@ h2+*{margin-top:12px}h2+.dica{margin-top:4px}.dica+.fichas,.dica+.abas,.dica+.ma
 .principal,.leve,.ficha,.modos button,.conta-qtd button{position:relative;overflow:hidden;isolation:isolate}
 .principal::after,.leve::after,.ficha::after,.modos button::after,.conta-qtd button::after{content:"";position:absolute;z-index:-1;left:var(--tx,50%);top:var(--ty,50%);width:220%;aspect-ratio:1;border-radius:50%;background:var(--passa,#9fdccb);opacity:0;transform:translate(-50%,-50%) scale(0);pointer-events:none}
 .principal,[aria-pressed=true]{--passa:#ffffff3d}
-.perigo{--passa:#f6c9b0}.painel .ficha{--passa:#ffffff3d}.painel .sol{--passa:#fff6d6}
+.painel .ficha{--passa:#ffffff3d}.painel .sol{--passa:#fff6d6}
 .toque::after{animation:espalhar .6s cubic-bezier(.35,.3,.45,1) var(--ja,0s)}
 .aba.toque::after,summary.toque::after,.check.toque::after{animation:none}
 /* O clarão é uma camada própria: mexer no canto ou na sombra da linha entortava as bordas dela */
@@ -123,9 +123,9 @@ button,.menu a{transition:transform .16s var(--sai),background-color .15s ease,b
 .principal:disabled{opacity:.75;cursor:progress}
 .leve{min-height:48px;padding:8px 18px;border:1.5px solid var(--acao);border-radius:var(--raio);background:none;color:var(--acao);font-weight:700}
 
-.perigo{border-color:var(--alerta);color:var(--alerta)}
+.perigo{--passa:#f6c9b0;border-color:var(--alerta);color:var(--alerta)}
 .cheio{width:100%;margin-top:12px}
-.tenho{min-height:48px;padding:0;border:0;background:none;color:var(--acao);font-size:15px;font-weight:700;text-decoration:underline 1px;text-underline-offset:4px}
+.tenho{min-width:44px;min-height:48px;padding:0;border:0;background:none;color:var(--acao);font-size:15px;font-weight:700;text-decoration:underline 1px;text-underline-offset:4px}
 
 .botoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .fichas{display:flex;flex-wrap:wrap;gap:8px}
@@ -258,7 +258,7 @@ nav .logo{display:none}
 .micro{margin-top:10px;font-size:14px;color:var(--sobre-parede)}
 .topo .micro{max-width:none;margin-top:12px}
 @media(min-width:980px){main>[data-acao=montar]{display:none}}
-.tenho{min-width:44px}.cartao .tenho{text-align:right}
+.cartao .tenho{text-align:right}
 @media(min-width:980px){nav .logo{padding-inline:6px;gap:8px;font-size:17px;white-space:nowrap}}
 .painel .tenho{color:#fff}.painel .linha{min-height:48px}
 main:focus{outline:0}
@@ -285,3 +285,5 @@ main:focus{outline:0}
 }
 #previa>.legenda{min-height:3em}
 .ver-como{margin:20px 0 10px;font-size:16px}
+.modelos h3,details>h3{margin:0 0 4px;font-size:17px}.modelos .dica{margin-bottom:12px}.modelos li:nth-child(2){border-top:0;padding-top:4px}.modelos li:first-child{padding:4px 0 14px}
+.roteiro{margin:4px 0 20px;padding-left:22px}.roteiro li{padding:5px 0 5px 4px}.roteiro li::marker{color:var(--acao);font-weight:700}details>h3+.balao{margin-top:8px}

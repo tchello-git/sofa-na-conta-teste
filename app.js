@@ -317,7 +317,7 @@
   async function copiarTexto(t) {
       try { await navigator.clipboard.writeText(t); }
       catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); if (!ok) return avisar("Não consegui copiar. Segure o texto para selecionar."); }
-      avisar("Texto copiado");
+      avisar("Texto copiado"); return true;
     }
   const acoes = {
     fase(f) { E.fase = f; if (f === "atender") E.pronto = true; else if (!(C.ler(E.dinheiro) > 0)) { E.pronto = false; return acoes.ir("inicio"); } acoes.ir(f === "atender" ? "trabalho" : "lista"); },
