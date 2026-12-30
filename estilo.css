@@ -297,3 +297,6 @@ main:focus{outline:0}
 .quadro{max-width:520px;margin:12px 0;overflow:hidden;border:1.5px dashed var(--borda);border-radius:var(--raio);background:var(--papel);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}.quadro svg{aspect-ratio:1.5;pointer-events:none}
 .exemplo{margin-top:28px;font-size:17px}
 .foto-exemplo{display:block;width:100%;max-width:280px;height:auto;margin:14px 0 16px;border:1px solid var(--linha);border-radius:12px}
+/* Como usar */
+.ajudar{margin:0 -12px 0 auto;padding:0 12px;white-space:nowrap}
+.caminho{list-style:none;margin:0;padding:0;counter-reset:n}.caminho li{position:relative;padding:0 0 22px 48px;counter-increment:n}.caminho li::before{content:counter(n);position:absolute;left:0;top:-3px;display:grid;place-content:center;width:32px;height:32px;border-radius:50%;background:var(--limpo);color:var(--acao);font:700 17px/1 var(--titulo)}

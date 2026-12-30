@@ -41,7 +41,7 @@
     if (["avaliar", "preco", "proposta"].includes(e.tela) && !e.orc) e.tela = "orcar";
   });
 
-  APP.orcamentos = { calcular: o => calcular(o), problema: o => problema(o), atual: () => orc(), SITUACAO };
+  APP.orcamentos = { calcular: o => calcular(o), problema: o => problema(o), atual: () => orc(), numeros: c => numeros(c), SITUACAO };
   const n = v => C.ler(v), z = v => n(v) ?? 0;
   const orc = () => treino ? treino.orc : APP.E.orcs.find(o => o.id === APP.E.orc);
   // Depois de enviada, a proposta guarda os preços daquele dia
@@ -245,7 +245,7 @@
   const ir = acoes.ir;
   acoes.ir = (id, voltando, peloMenu) => {
     if (id === "orcar" || (id === "treino" && !treino?.visto)) treino = null;
-    if (id !== "avaliar" && id !== "treino") treino = null;
+    if (!["avaliar", "treino", "ajuda"].includes(id)) treino = null; // pedir ajuda não apaga o treino
     if (id === "orcar") APP.E.orcs = APP.E.orcs.filter(o => o.situacao !== "rascunho" || o.pecas.length || o.cliente.trim()); // descarta rascunho vazio
     if (id === "numeros" || id === "orcar") { const E = APP.E, m = E.cfg.num; for (const k of ["fixos", "servicos", "taxa"]) if (!m[k] && E[k]) m[k] = E[k]; } // aproveita a Conta da Parte 1
     ir(id, voltando, peloMenu);

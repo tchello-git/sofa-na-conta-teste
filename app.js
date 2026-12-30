@@ -64,6 +64,7 @@
     plano: traco('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>'),
     orcar: traco('<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4"/>'),
     mais: traco('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>'),
+    ajuda: traco('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.700 2.200c-.8.4-1.200.9-1.200 1.800M12 17h.01"/>'),
     volta: traco('<path d="M15 5l-7 7 7 7"/>'),
     trabalho: traco('<path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/>'),
     precos: traco('<circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .8-3 2.200 0 3 6 1.600 6 4.600 0 1.400-1.300 2.200-3 2.200-1.300 0-2.400-.5-3-1.500M12 6v12"/>'),
@@ -239,7 +240,7 @@
 
   const atende = () => E.fase === "atender";
   const MENUS = { atender: [["trabalho", "Início"], ["orcar", "Orçar"], ["precos", "Preços"], ["cliente", "Mensagens"], ["mais", "Mais"]], comecar: [["lista", "Kit"], ["conta", "Conta"], ["plano", "Plano"], ["orcar", "Orçar"], ["mais", "Mais"]] };
-  const DENTRO = { numeros: "orcar", avaliar: "orcar", preco: "orcar", proposta: "orcar", treino: "orcar", recibo: "orcar", garantia: "orcar", tabela: "orcar" };
+  const DENTRO = { numeros: "orcar", avaliar: "orcar", preco: "orcar", proposta: "orcar", treino: "orcar", recibo: "orcar", garantia: "orcar", tabela: "orcar", ajuda: "mais" };
   const aba = t => MENUS[E.fase].some(m => m[0] === t) ? t : t === "servico" ? (atende() ? "trabalho" : "plano") : { cliente: "plano", precos: "orcar" }[t] || DENTRO[t] || t;
   const VOLTAS = { cliente: () => atende() ? null : ["plano", "Plano"] }, TITULOS = { inicio: "Começar", lista: "Kit de trabalho", conta: "Conta", plano: "Plano de 30 dias", cliente: "Mensagens", mais: "Mais", orcar: "Orçamentos", numeros: "Meus números", precos: "Meus preços", avaliar: "Avaliação", preco: "Preço e sobra", proposta: "Proposta", treino: "Treino", trabalho: "Meu trabalho", servico: "Registrar serviço", recibo: "Recibo", garantia: "Garantia do serviço", tabela: "Tabela de preços" };
   // A barrinha com o resultado só aparece quando o resultado sai da tela
@@ -303,7 +304,7 @@
     if (!modo) app.querySelectorAll("[data-h]").forEach(e => { alturas[e.dataset.h] = e.offsetHeight; });
     const [painel, resto] = telas[E.tela]().split("<main>"), v = VOLTAS[E.tela]?.(); montando = true;
     app.className = E.pronto ? "com-menu" : "sem-menu";
-    app.innerHTML = `<button class="pular" data-acao="pular">Ir para o conteúdo</button><div class="painel"><div class="barra">${v ? `<button class="volta" data-acao="ir" data-id="${v[0]}">${ICONE.volta}${v[1]}</button>` : LOGO}</div>${painel}${D.revisado ? "" : `<p class="revisao">Versão de teste, sem revisão profissional</p>`}</div><main id="conteudo" tabindex="-1">${resto}`
+    app.innerHTML = `<button class="pular" data-acao="pular">Ir para o conteúdo</button><div class="painel"><div class="barra">${v ? `<button class="volta" data-acao="ir" data-id="${v[0]}">${ICONE.volta}${v[1]}</button>` : LOGO}${E.tela === "ajuda" ? "" : `<button class="volta ajudar" data-acao="ajuda">${ICONE.ajuda}Como usar</button>`}</div>${painel}${D.revisado ? "" : `<p class="revisao">Versão de teste, sem revisão profissional</p>`}</div><main id="conteudo" tabindex="-1">${resto}`
       + (E.pronto ? `<nav aria-label="Menu">${LOGO}<div class="menu">${MENUS[E.fase].map(([i, t]) => `<a href="#${i}" data-acao="ir" data-id="${i}" ${aba(E.tela) === i ? 'aria-current="page"' : ""}>${ICONE[i]}${t}</a>`).join("")}</div></nav>` : "");
     document.title = `${TITULOS[E.tela]} | Sofá na Conta`;
     if (abertas) app.querySelectorAll("main details").forEach(d => { const n = nomeDe(d); if (n in abertas) d.open = abertas[n]; });
@@ -391,6 +392,6 @@
       ev.target.value = "";
     }
   });
-  globalThis.APP = { EXEMPLO, D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
+  globalThis.APP = { EXEMPLO, D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, TITULOS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
   document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
 })();

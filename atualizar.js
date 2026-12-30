@@ -4,8 +4,8 @@
   const mais = telas.mais;
   telas.mais = () => mais().replace(/<\/main>$/, `<p class="dica versao">Versão ${minha}</p></main>`);
   let vendo = false, ultima = 0;
-  // Não recarrega no meio de um registro, de um treino ou enquanto a pessoa digita
-  const livre = () => !["servico", "treino"].includes(APP.E.tela) && !document.activeElement?.matches("input,textarea");
+  // Não recarrega no meio de um registro (que continua aberto por trás da ajuda), de um treino ou enquanto a pessoa digita
+  const livre = () => !["servico", "treino", "ajuda"].includes(APP.E.tela) && !document.activeElement?.matches("input,textarea");
   async function ver() {
     if (vendo || Date.now() - ultima < 60000) return; vendo = true; ultima = Date.now();
     try {
