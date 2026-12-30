@@ -128,14 +128,14 @@
     const o = orc(), T = treino, usadas = o.pecas, c = T && D.casos[T.caso];
     return (T ? "" : passos(0)) + topo(T ? `Treino ${T.caso + 1} de ${D.casos.length}: ${c.nome}` : "Como está o estofado?", T ? "Leia o pedido e marque tudo o que entra no preço." : "Marque o que você viu nas fotos.") + `<main>
       ${T ? `<p class="balao">${c.fala}</p>` : `<section><h2>Para quem</h2>${duas(rotulo("Cliente", "", cx("orc.cliente", "", 'maxlength="60"')), rotulo("Bairro", "", cx("orc.bairro", "", 'maxlength="60"')))}</section>`}
-      <section><h2>Peças</h2>${usadas.map((p, i) => cartao(p, i, T)).join("")}
+      <section><h2>Peças</h2><div data-h="cartoes">${usadas.map((p, i) => cartao(p, i, T)).join("")}</div>
         ${GRUPOS.map(([g, ids]) => `<p class="grupo">${g}</p><div class="fichas">${ids.map(i => `<button class="ficha" data-acao="addPeca" data-id="${i}" aria-label="Adicionar ${PECA[i]}">+ ${curta(PECA[i])}</button>`).join("")}${ids.includes("tapete") && !T ? botao("addPeca", "livre", "+ Outra peça", "ficha") : ""}</div>`).join("")}
-        ${!T && usadas.length && !usadas.some(p => p.tipo === "tapete") ? `<p class="nota">Tem tapete no mesmo ambiente? Aproveite a visita: o deslocamento você já pagou.</p>` : ""}</section>
+        <div data-h="tapete">${!T && usadas.length && !usadas.some(p => p.tipo === "tapete") ? `<p class="nota">Tem tapete no mesmo ambiente? Aproveite a visita: o deslocamento você já pagou.</p>` : ""}</div></section>
       <section><h2>O que dá mais trabalho?</h2><div class="fichas">${D.acrescimos.map(([i, t]) => ficha("acr", i, t, i in o.acr)).join("")}</div>
-        ${T ? "" : Object.keys(o.acr).map(i => rotulo(`${ACR[i].nome}: quanto a mais?`, "", cx(`orc.acr.${i}`, "R$"))).join("")}</section>
+        <div data-h="acr">${T ? "" : Object.keys(o.acr).map(i => rotulo(`${ACR[i].nome}: quanto a mais?`, "", cx(`orc.acr.${i}`, "R$"))).join("")}</div></section>
       <section><h2>Deslocamento e tecido</h2>${rotulo("Distância de ida e volta", T ? "O cliente diz só a ida." : "", cx("orc.km", "km"))}
         <p class="sub">Você viu a etiqueta do tecido?</p><div class="fichas">${ficha("etiqueta", "sim", "Sim", o.etiqueta === true)}${ficha("etiqueta", "nao", "Não", o.etiqueta === false)}</div>
-        ${o.etiqueta === false && !T ? `<p class="alerta">A proposta vai dizer que o valor depende da avaliação no local.</p>` : ""}</section>
+        <div data-h="etiqueta">${o.etiqueta === false && !T ? `<p class="alerta">A proposta vai dizer que o valor depende da avaliação no local.</p>` : ""}</div></section>
       ${T ? "" : `<section><details><summary>Ajustar tempo e produto</summary><p class="dica">Vazio: usamos a soma das peças.</p>${duas(rotulo("Tempo total", "", cx("orc.horas", "horas")), rotulo("Produto total", "", cx("orc.produto", "R$")))}</details></section>`}
       <p class="erro" id="erro" role="alert"></p>${T ? botao("corrigir", "", "Conferir", "principal") : botao("verPreco", "", "Ver preço e sobra", "principal")}</main>`;
   };
@@ -181,9 +181,9 @@
       <article class="papel"><header><h2>${h(p.titulo)}</h2><p>${h(p.quem)}</p></header>${p.blocos.map(([t, nome, x]) => `<h3>${nome}</h3>` + (t === "texto" ? `<p class="corrido">${h(x)}</p>` : `<table>${x.map(l => `<tr><td>${h(l.nome)}${l.motivo ? `<br><small>${h(l.motivo)}</small>` : ""}</td><td>${l.valor}</td></tr>`).join("")}<tr class="soma"><td>Total</td><td>${p.total}</td></tr></table>`)).join("")}<p class="dica" style="margin-top:16px">${p.validade}</p></article>
       ${APP.E.nome.trim() ? "" : `<p class="alerta">Falta o seu nome. Preencha em Meus preços, nos textos da proposta.</p>`}
       ${botao("copiarProposta", "", "Copiar em texto", "leve cheio")}
-      <section>${o.situacao === "rascunho" ? rotulo("Validade em dias", "", cx("orc.validade", "", 'inputmode="numeric" maxlength="3"')) : ""}
+      <section><div data-h="validade">${o.situacao === "rascunho" ? rotulo("Validade em dias", "", cx("orc.validade", "", 'inputmode="numeric" maxlength="3"')) : ""}</div>
       <h2>Situação</h2><div class="fichas">${Object.entries(SITUACAO).map(([i, t]) => ficha("situacao", i, t, o.situacao === i)).join("")}</div>
-      <p class="dica">${o.situacao === "rascunho" ? "Ao marcar Enviada, os preços desta proposta ficam guardados." : "Esta proposta guarda os preços do dia do envio. Para mudar, volte para Rascunho."}</p></section>
+      <div data-h="explica"><p class="dica">${o.situacao === "rascunho" ? "Ao marcar Enviada, os preços desta proposta ficam guardados." : "Esta proposta guarda os preços do dia do envio. Para mudar, volte para Rascunho."}</p></div></section>
       <div class="botoes">${botao("apagarOrc", "", "Apagar orçamento", "leve perigo")}</div></main>`;
   };
   // Desenha a proposta como imagem, sem depender de internet
@@ -222,12 +222,12 @@
 
   // ---- Ações ----
   const ir = acoes.ir;
-  acoes.ir = (id, voltando) => {
+  acoes.ir = (id, voltando, peloMenu) => {
     if (id === "orcar" || (id === "treino" && !treino?.visto)) treino = null;
     if (id !== "avaliar" && id !== "treino") treino = null;
     if (id === "orcar") APP.E.orcs = APP.E.orcs.filter(o => o.situacao !== "rascunho" || o.pecas.length || o.cliente.trim()); // descarta rascunho vazio
     if (id === "numeros" || id === "orcar") { const E = APP.E, m = E.cfg.num; for (const k of ["fixos", "servicos", "taxa"]) if (!m[k] && E[k]) m[k] = E[k]; } // aproveita a Conta da Parte 1
-    ir(id, voltando);
+    ir(id, voltando, peloMenu);
   };
   const depois = () => { if (!treino) salvar(); mostrar(); };
   const mexer = f => (...a) => { const o = orc(); if (!treino && o.situacao !== "rascunho") return avisar("Proposta enviada. Volte para Rascunho para mudar."); f(o, ...a); depois(); };
@@ -235,7 +235,7 @@
   Object.assign(acoes, {
     novo() { const o = limparOrc({}); APP.E.orcs.push(o); APP.E.orc = o.id; acoes.ir("avaliar"); },
     abrir(id) { APP.E.orc = id; const o = orc(); acoes.ir(o.situacao === "rascunho" ? "avaliar" : "proposta"); },
-    addPeca: mexer((o, t) => { const ja = t !== "livre" && t !== "tapete" && o.pecas.find(p => p.tipo === t); if (ja) ja.qtd = Math.min(99, ja.qtd + 1); else if (o.pecas.length < 30) o.pecas.push(limparOrc({ pecas: [{ tipo: t, ...semente(t) }] }).pecas[0]); }),
+    addPeca: mexer((o, t) => { const ja = t !== "livre" && t !== "tapete" && o.pecas.find(p => p.tipo === t); if (ja) ja.qtd = Math.min(99, ja.qtd + 1); else if (o.pecas.length < 30) o.pecas.push(limparOrc({ pecas: [{ tipo: t, ...semente(t) }] }).pecas[0]); avisar("Peça adicionada acima"); }),
     tiraPeca: mexer((o, i) => o.pecas.splice(+i, 1)),
     menos: mexer((o, i) => { const p = o.pecas[+i]; p.qtd = Math.max(1, p.qtd - 1); }),
     mais1: mexer((o, i) => { const p = o.pecas[+i]; p.qtd = Math.min(99, p.qtd + 1); }),

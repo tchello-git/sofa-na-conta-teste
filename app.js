@@ -44,9 +44,9 @@
   const reserva = () => C.ler(E.reserva) ?? C.cent(dinheiro() * D.reservaPadrao);
   function situacao() {
     const precos = {}; for (const k in E.precos) { const n = C.ler(E.precos[k]); if (n !== null) precos[k] = n; }
-    const todos = C.caminhos(D, { dinheiro: dinheiro(), reserva: reserva(), tem: E.tem, precos });
-    const rec = C.recomendado(todos);
-    return { todos, rec, atual: todos.find(c => c.id === E.caminho) || rec || todos[0] };
+    const montar = tem => C.caminhos(D, { dinheiro: dinheiro(), reserva: reserva(), tem, precos }), todos = montar(E.tem), rec = C.recomendado(todos);
+    const tres = montar(E.tem.filter(i => i !== "extratora")), dono = montar([...new Set([...E.tem, "extratora"])]);
+    return { todos, rec, atual: todos.find(c => c.id === E.caminho) || rec || todos[0], variantes: [...tres, ...dono], recDe: c => c.id === "tenho" ? C.recomendado(dono) : C.recomendado(tres) };
   }
 
   const entrada = (k, antes, extra = "") => `<span class="entrada">${antes === "R$" ? "<span>R$</span>" : ""}<input name="${k}" data-campo="${k}" value="${h(E[k])}" ${extra} autocomplete="off">${antes && antes !== "R$" ? `<span>${antes}</span>` : ""}</span>`;
@@ -55,6 +55,8 @@
   const ficha = (acao, id, t, on) => `<button class="ficha" data-acao="${acao}" data-id="${id}" aria-pressed="${on}">${t}</button>`;
   const marcas = (pre, itens) => itens.map((t, i) => `<label class="marca"><input type="checkbox" data-feito="${pre}${i}" ${E.feitos[pre + i] ? "checked" : ""}><span>${t}</span></label>`).join("");
   const topo = (t, p, resto = "") => `<header class="topo"><h1 tabindex="-1">${t}</h1>${p ? `<p>${p}</p>` : ""}${resto}</header>`;
+  // Textos que se revezam no mesmo lugar: todos ficam empilhados e só um aparece, então a altura nunca muda
+  const pilha = (itens, atual, f) => `<div class="pilha">${itens.map(c => c.id === atual.id ? `<div>${f(c, "h1 tabindex=\"-1\"", "h1")}</div>` : `<div class="fantasma" aria-hidden="true">${f(c, "b class=\"h1\"", "b")}</div>`).join("")}</div>`;
   const traco = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ICONE = {
     lista: traco('<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 1.5-2M4 12l1 1 1.5-2M4 18l1 1 1.5-2"/>'),
@@ -78,19 +80,19 @@
   function trilha(todos, livre, atual) {
     const l = todos.filter(c => c.total).sort((a, b) => a.total - b.total); let v = 0, antes = 0;
     for (const c of l) { if (livre >= c.total) { v++; antes = c.total; } else { v += Math.max(0, livre - antes) / (c.total - antes); break; } }
-    return l.length ? sofa("dinheiro", l.map(c => ({ nome: CURTO[c.id], valor: rs(c.total), classe: `${c.cabe && livre ? "cabe" : ""} ${c.id === atual ? "atual" : ""}` })), v) : sofa("dinheiro", [{ nome: "Kit completo", valor: "", classe: "cabe" }], 1);
+    return l.length ? sofa("dinheiro", l.map(c => ({ nome: CURTO[c.id], valor: rs(c.total), classe: `${c.cabe && livre ? "cabe" : ""} ${c.id === atual ? "atual" : ""}` })), v) : sofa("dinheiro", [{ nome: "Kit completo", valor: "&nbsp;", classe: "cabe" }], 1);
   }
   function pintar(el, v) {
     const n = el.querySelectorAll(".almofada"), dinheiro = el.dataset.tipo === "dinheiro";
     n.forEach((a, k) => { const f = Math.min(1, Math.max(0, dinheiro ? v[0] - k : v[k])); a.querySelectorAll("i").forEach(i => { i.style.transform = `translateX(${f * 100 - 100}%)`; i.style.visibility = f ? "" : "hidden"; }); });
-    const cheio = dinheiro ? v[0] / n.length : v.reduce((a, b) => a + b, 0) / n.length;
+    const cheio = Math.min(1, dinheiro ? v[0] / n.length : v.reduce((a, b) => a + b, 0) / n.length); // nunca passa do fim: a barra fora da tela alargava a página
     el.classList.toggle("comeca", cheio > 0); el.classList.toggle("limpo", cheio >= 1);
     const bico = el.querySelector("u"); if (bico) { bico.style.transform = `translateX(${cheio * bico.parentNode.offsetWidth}px)`; bico.style.opacity = cheio > 0 ? 1 : 0; }
   }
   // Limpa aos poucos. Se o valor muda no meio, continua de onde está.
   function limparSofa() {
     const el = app.querySelector(".sofa"); cancelAnimationFrame(quadro); clearTimeout(garante); if (!el) return;
-    const tipo = el.dataset.tipo, ate = el.dataset.valor.split(",").map(Number), de = LIMPO[tipo]?.length === ate.length ? LIMPO[tipo] : ate.map(() => 0);
+    const tipo = el.dataset.tipo, ate = el.dataset.valor.split(",").map(Number), de = (LIMPO[tipo]?.length === ate.length ? LIMPO[tipo] : ate.map(() => 0)).map(v => Math.min(v, el.querySelectorAll(".almofada").length));
     const fim = () => { cancelAnimationFrame(quadro); LIMPO[tipo] = ate; pintar(el, ate); };
     if (calmo.matches || de.every((v, i) => v === ate[i])) return fim();
     const dura = 650 + 250 * Math.min(2, Math.max(...ate.map((v, i) => Math.abs(v - de[i])))), t0 = performance.now(); pintar(el, de);
@@ -113,7 +115,7 @@
       <section><h2>Já atende clientes?</h2><p class="dica">Pule esta parte e vá direto para serviços, orçamentos e preços.</p><div class="botoes"><button class="leve" data-acao="fase" data-id="atender">Já tenho clientes</button></div></section></main>`,
 
     lista: () => { const { atual: c } = situacao(), m = c.maquina; return `<div id="resumo"></div><main>
-      ${c.id === "tenho" ? "" : `<section><h2>Por onde começar</h2><div class="modos" id="abas"></div><div id="modo"></div></section>`}
+      <section><h2>Por onde começar</h2><div class="modos" id="abas"></div><div id="modo"></div></section>
       <section><h2>Seu kit para o primeiro serviço</h2><p class="dica">Marque o que você já tem. Abra um item para ver a faixa de preço e colocar o valor que encontrou.</p><ul class="kit">
       ${itemLista(m.tem ? { id: "extratora", nome: "Extratora", porque: "Puxa a água e a sujeira.", tem: true } : { id: c.id, nome: m.item, porque: m.porque, preco: m.preco, faixa: m.faixa }, "extratora")}
       ${c.itens.map(i => itemLista(i)).join("")}</ul><div id="total"></div></section>
@@ -127,7 +129,7 @@
       ${rotulo("Preço que você pretende cobrar", "Não sabe? Veja 3 preços na sua cidade e use o do meio.", num("preco", "R$"))}
       ${rotulo("Gasto com produto", "Se ainda não sabe, faça uma estimativa.", num("produto", "R$"))}
       <p class="sub">Como você vai até o cliente?</p><div class="fichas" style="margin-top:8px">${[["proprio", "Carro ou moto"], ["app", "Carro por aplicativo"], ["onibus", "Ônibus ou a pé"]].map(([i, t]) => ficha("ida", i, t, E.ida === i)).join("")}</div>
-      ${rotulo("Gasto de ida e volta", { app: "Some as duas corridas.", onibus: "Some as passagens. Pense no peso da máquina." }[E.ida] || "Combustível e estacionamento.", num("desloc", "R$"))}
+      <div data-h="ida">${rotulo("Gasto de ida e volta", { app: "Some as duas corridas.", onibus: "Some as passagens. Pense no peso da máquina." }[E.ida] || "Combustível e estacionamento.", num("desloc", "R$"))}</div>
       ${al ? rotulo("Clientes no mesmo dia", "A diária é dividida entre eles.", num("clientes", "")) : ""}
       ${rotulo("Taxa do cartão", "Confira a da sua maquininha. No Pix, pode ser zero.", num("taxa", "%"))}</section>
       <div id="divisao"></div>
@@ -159,8 +161,8 @@
 
   const simples = ([t, p]) => `<li><strong>${t}</strong><p class="dica">${p}</p></li>`;
   function itemLista(i, idTem = i.id) {
-    return `<li class="${i.tem ? "tenho-item" : ""}"><input type="checkbox" class="check" data-acao="tem" data-id="${idTem}" ${i.tem ? "checked" : ""} aria-label="Já tenho ${h(i.nome)}">
-      ${i.tem ? `<div class="nome"><span><strong>${i.nome}</strong><small>Você já tem</small></span></div>`
+    return `<li data-h="li-${idTem}" class="${i.tem ? "tenho-item" : ""}"><input type="checkbox" class="check" data-acao="tem" data-id="${idTem}" ${i.tem ? "checked" : ""} aria-label="Já tenho ${h(i.nome)}">
+      ${i.tem ? `<div class="nome"><span><strong>${i.nome}</strong><small>${i.porque}</small></span><b>Já tenho</b></div>`
       : `<details><summary><span><strong>${i.nome}</strong><small>${i.porque}</small></span><b id="vale-${i.id}"></b></summary>
         ${rotulo("Quanto você encontrou?", `${i.faixa ? `Vimos de ${rs(i.faixa[0])} a ${rs(i.faixa[1])}` : "O valor é uma estimativa nossa"}, sem frete, em ${D.consulta}.`, `<span class="entrada"><span>R$</span><input inputmode="decimal" autocomplete="off" name="preco-${i.id}" data-preco="${i.id}" value="${h(E.precos[i.id] ?? campo(i.preco))}"></span>`)}</details>`}</li>`;
   }
@@ -180,14 +182,14 @@
       por("andamento", topo(feito === tudo ? "Plano completo" : "Seu plano de 30 dias", "Uma semana por vez, do kit ao primeiro serviço.", sofa("plano", n.map((v, i) => ({ nome: `Semana ${i + 1}`, valor: `${v}/${D.plano[i][1].length}`, classe: v === D.plano[i][1].length ? "cabe" : "" })), n.map((v, i) => v / D.plano[i][1].length)) + `<p class="legenda">${feito} de ${tudo} tarefas feitas</p>`));
     },
     lista() {
-      const { todos, rec, atual: c } = situacao();
-      const titulo = c.cabe ? { alugar: "Dá para testar alugando", enxuto: "Dá para começar enxuto", profissional: "Dá para começar profissional", tenho: c.total ? "Dá para completar o que falta" : "Você já tem o básico" }[c.id] : `Faltam ${rs(c.falta)}`;
-      const texto = c.cabe ? (c.folga > 0 ? `Sobram ${rs(c.folga)}, além da reserva de ${rs(reserva())}. Guarde até ter serviço.` : "Cabe certinho, sem mexer na reserva.")
-        : (rec ? `Para “${c.nome}”. Hoje cabe “${rec.nome}”.` : "Use o que já tem, atenda com alguém experiente ou junte mais. Não se endivide para começar.");
-      por("resumo", topo(titulo, texto, trilha(todos, c.livre, c.id) + `<div class="legenda linha"><span>Você pode usar ${rs(c.livre)}</span><button class="tenho" data-acao="ir" data-id="inicio">Mudar valor</button></div>`));
+      const { todos, atual: c, variantes, recDe } = situacao();
+      const titulo = c => c.cabe ? { alugar: "Dá para testar alugando", enxuto: "Dá para começar enxuto", profissional: "Dá para começar profissional", tenho: c.total ? "Dá para completar o que falta" : "Você já tem o básico" }[c.id] : `Faltam ${rs(c.falta)}`;
+      const texto = c => { const rec = recDe(c); return c.cabe ? (c.folga > 0 ? `Sobram ${rs(c.folga)}, além da reserva de ${rs(reserva())}. Guarde até ter serviço.` : "Cabe certinho, sem mexer na reserva.")
+        : (rec ? `Para “${c.nome}”. Hoje cabe “${rec.nome}”.` : "Use o que já tem, atenda com alguém experiente ou junte mais. Não se endivide para começar."); };
+      por("resumo", `<header class="topo">${pilha(variantes, c, (v, abre, fecha) => `<${abre}>${titulo(v)}</${fecha}><p>${texto(v)}</p>`)}${trilha(todos, c.livre, c.id)}<div class="legenda linha"><span>Você pode usar ${rs(c.livre)}</span><button class="tenho" data-acao="ir" data-id="inicio">Mudar valor</button></div></header>`);
       const ids = c.maquina.tem ? c.itens : [{ id: c.id, preco: c.maquina.preco }, ...c.itens]; ids.forEach(i => por("vale-" + i.id, rs(i.preco)));
-      por("abas", todos.map(o => `<button data-acao="caminho" data-id="${o.id}" aria-pressed="${o.id === c.id}">${CURTO[o.id]}</button>`).join(""));
-      por("modo", `<p class="modo">${c.maquina.sentido || ""} <strong class="${c.cabe ? "sim" : "nao"}">${c.cabe ? (c.id === rec?.id ? "É o indicado para o seu valor." : "Cabe no seu dinheiro.") : `Faltam ${rs(c.falta)}.`}</strong></p>${c.id === "alugar" ? `<p class="alerta">O custo inclui uma diária. Um cliente só quase não paga o aluguel: junte dois ou três no mesmo dia e veja o que já vem incluso.</p>` : ""}`);
+      por("abas", c.id === "tenho" ? `<span>Você já tem a máquina</span>` : todos.map(o => `<button data-acao="caminho" data-id="${o.id}" aria-pressed="${o.id === c.id}">${CURTO[o.id]}</button>`).join(""));
+      por("modo", pilha(variantes, c, v => `<p class="modo">${v.id === "tenho" ? "Falta só completar o básico. Para comparar as três opções, desmarque a extratora." : v.maquina.sentido} <strong class="${v.cabe ? "sim" : "nao"}">${v.cabe ? (v.id !== "tenho" && v.id === recDe(v)?.id ? "É o indicado para o seu valor." : "Cabe no seu dinheiro.") : `Faltam ${rs(v.falta)}.`}</strong></p>`));
       por("total", `<p class="custo"><span>${c.total ? "Para completar o kit" : "Seu kit está completo"}</span><b>${rs(c.total)}</b></p>`);
     },
     conta() {
@@ -214,7 +216,18 @@
     }
   };
   const mensagem = i => D.mensagens[i][1].replace("{cidade}", () => E.cidade.trim() || "[sua cidade]").replace("{nome}", () => E.nome.trim()).trim();
-  function por(id, html) { const el = document.getElementById(id); if (!el) return; el.innerHTML = html; if (html.includes('class="sofa"')) limparSofa(); }
+  // Nada pode empurrar a tela de repente: o que muda abaixo do dedo cresce aos poucos;
+  // o que muda acima é compensado na rolagem, para o ponto tocado não sair do lugar.
+  let montando = false;
+  const dedo = () => { const a = document.activeElement; return a && a !== document.body && a.matches("input,textarea") && app.contains(a) ? a : toque && performance.now() - toque.t < 1000 && app.contains(toque.el) ? toque.el : null; };
+  function crescer(el, de, ate) { if (calmo.matches || Math.abs(de - ate) < 1) return; el.getAnimations().forEach(a => a.id === "altura" && a.cancel()); el.animate([{ height: de + "px", overflow: "hidden" }, { height: ate + "px", overflow: "hidden" }], { id: "altura", duration: 300, easing: "cubic-bezier(.4,0,.2,1)" }); }
+  function por(id, html) {
+    const el = document.getElementById(id); if (!el) return;
+    const bloco = !montando && el.matches("div,p"), ref = bloco && dedo(), antes = ref && ref.getBoundingClientRect().top, de = bloco && el.offsetHeight; if (bloco) el.getAnimations().forEach(a => a.id === "altura" && a.cancel());
+    el.innerHTML = html; if (html.includes('class="sofa"')) limparSofa(); if (!bloco) return;
+    const acima = ref && !el.contains(ref) && el.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING, pulo = ref ? ref.getBoundingClientRect().top - antes : 0;
+    if (acima && scrollY + pulo >= 0) { if (Math.abs(pulo) >= 1) scrollBy(0, pulo); } else crescer(el, de, el.offsetHeight);
+  }
 
   const atende = () => E.fase === "atender";
   const MENUS = { atender: [["trabalho", "Início"], ["orcar", "Orçar"], ["precos", "Preços"], ["cliente", "Mensagens"], ["mais", "Mais"]], comecar: [["lista", "Kit"], ["conta", "Conta"], ["plano", "Plano"], ["orcar", "Orçar"], ["mais", "Mais"]] };
@@ -267,17 +280,33 @@
   });
   const lugar = t => MENUS[E.fase].findIndex(m => m[0] === aba(t));
 
-  function mostrar(focar) {
-    const f = document.activeElement?.dataset, volta = !focar && f?.acao ? `[data-acao="${f.acao}"]${f.id ? `[data-id="${CSS.escape(f.id)}"]` : ""}` : "";
-    const [painel, resto] = telas[E.tela]().split("<main>"), v = VOLTAS[E.tela]?.();
+  // Posição e listas abertas de cada tela, para quem volta continuar de onde estava
+  const MEMO = {}, chave = t => t + (["avaliar", "preco", "proposta"].includes(t) ? E.orc || "" : ""), nomeDe = d => [...d.querySelector("summary").childNodes].filter(n => n.nodeName !== "B").map(n => n.textContent).join("").trim();
+  const listas = () => Object.fromEntries([...app.querySelectorAll("main details")].map(d => [nomeDe(d), d.open && !d.classList.contains("fechando")]));
+  const lembrar = () => { if (app.querySelector("main")) MEMO[chave(E.tela)] = { y: scrollY, listas: listas() }; };
+  // modo: "topo" (tela nova), "volta" (retoma a posição), "pop" (Voltar do aparelho) ou vazio (mesma tela, sem sair do lugar)
+  function mostrar(modo) {
+    const f = document.activeElement?.dataset, alvo = d => d?.acao ? `[data-acao="${d.acao}"]${d.id ? `[data-id="${CSS.escape(d.id)}"]` : ""}` : "", volta = modo ? "" : alvo(f);
+    const seletor = modo ? "" : volta || toque?.sel, ref = seletor && app.querySelector(seletor)?.getBoundingClientRect().top, alturas = {}, y0 = scrollY;
+    const abertas = modo ? modo !== "topo" && MEMO[chave(E.tela)]?.listas : app.querySelector("main") && listas();
+    if (!modo) app.querySelectorAll("[data-h]").forEach(e => { alturas[e.dataset.h] = e.offsetHeight; });
+    const [painel, resto] = telas[E.tela]().split("<main>"), v = VOLTAS[E.tela]?.(); montando = true;
     app.className = E.pronto ? "com-menu" : "sem-menu";
     app.innerHTML = `<button class="pular" data-acao="pular">Ir para o conteúdo</button><div class="painel"><div class="barra">${v ? `<button class="volta" data-acao="ir" data-id="${v[0]}">${ICONE.volta}${v[1]}</button>` : LOGO}</div>${painel}${D.revisado ? "" : `<p class="revisao">Versão de teste, sem revisão profissional</p>`}</div><main id="conteudo" tabindex="-1">${resto}`
       + (E.pronto ? `<nav aria-label="Menu">${LOGO}<div class="menu">${MENUS[E.fase].map(([i, t]) => `<a href="#${i}" data-acao="ir" data-id="${i}" ${aba(E.tela) === i ? 'aria-current="page"' : ""}>${ICONE[i]}${t}</a>`).join("")}</div></nav>` : "");
     document.title = `${TITULOS[E.tela]} | Sofá na Conta`;
-    partes[E.tela]?.();
+    if (abertas) app.querySelectorAll("main details").forEach(d => { const n = nomeDe(d); if (n in abertas) d.open = abertas[n]; });
+    partes[E.tela]?.(); montando = false;
     olho?.disconnect(); if (olho && document.getElementById("mini")) olho.observe(app.querySelector(".painel"));
-    if (focar) { scrollTo(0, 0); app.querySelector("h1")?.focus({ preventScroll: true }); }
-    else if (volta) app.querySelector(volta)?.focus({ preventScroll: true });
+    if (modo) {
+      // No "pop" quem devolve a posição é o navegador. Rolar aqui faz o Safari congelar a tela por segundos.
+      if (modo !== "pop") scrollTo(0, modo === "volta" ? MEMO[chave(E.tela)]?.y || 0 : 0);
+      app.querySelector("h1")?.focus({ preventScroll: true });
+    } else {
+      if (volta) app.querySelector(volta)?.focus({ preventScroll: true });
+      const n = seletor && app.querySelector(seletor); scrollTo(0, y0); if (n && ref !== undefined) { const pulo = n.getBoundingClientRect().top - ref; if (Math.abs(pulo) >= 1) scrollBy(0, pulo); }
+      app.querySelectorAll("[data-h]").forEach(e => { const de = alturas[e.dataset.h]; if (de !== undefined && (!n || e.contains(n) || !(e.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))) crescer(e, de, e.offsetHeight); });
+    }
     continuarToque();
   }
 
@@ -286,13 +315,15 @@
       catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand("copy"); a.remove(); if (!ok) return avisar("Não consegui copiar. Segure o texto para selecionar."); }
       avisar("Texto copiado");
     }
-  let semTroca = false; // o próprio navegador já animou o gesto de voltar
   const acoes = {
     fase(f) { E.fase = f; if (f === "atender") E.pronto = true; else if (!(C.ler(E.dinheiro) > 0)) { E.pronto = false; return acoes.ir("inicio"); } acoes.ir(f === "atender" ? "trabalho" : "lista"); },
-    ir(id, voltando) {
-      const antes = E.tela, foto = antes !== id && !semTroca ? retrato() : null, volta = VOLTAS[antes]?.()?.[0] === id || lugar(id) < lugar(antes);
-      E.tela = id; salvar(); mostrar(true); trocar(foto, volta);
+    ir(id, voltando, peloMenu) {
+      const antes = E.tela; if (peloMenu && antes === id) return scrollTo({ top: 0, behavior: calmo.matches ? "auto" : "smooth" });
+      const recua = VOLTAS[antes]?.()?.[0] === id, foto = antes !== id && !voltando ? retrato() : null, volta = recua || lugar(id) < lugar(antes);
+      if (!voltando) lembrar(); E.tela = id; salvar();
+      // O endereço muda antes de rolar: é nesta hora que o navegador guarda a posição da tela que ficou para trás
       if (!voltando && location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+      mostrar(voltando ? "pop" : recua || peloMenu ? "volta" : "topo"); trocar(foto, volta);
     },
     pular() { document.getElementById("conteudo").focus(); },
     tem(id) { E.tem = E.tem.includes(id) ? E.tem.filter(x => x !== id) : [...E.tem, id]; salvar(); mostrar(); },
@@ -316,11 +347,11 @@
   };
   app.addEventListener("click", ev => { const b = ev.target.closest("[data-acao]"); if (!b) return;
     if (b.tagName === "A") { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); }
-    acoes[b.dataset.acao](b.dataset.id); });
+    if (b.closest(".menu")) acoes.ir(b.dataset.id, false, true); else acoes[b.dataset.acao](b.dataset.id); });
   // O botão Voltar do celular volta uma tela, em vez de fechar a ferramenta
   const PODE = []; // a Parte 2 diz quais telas dependem de um orçamento aberto
   const permitida = id => !E.pronto || !TELAS.includes(id) ? (E.pronto ? (atende() ? "trabalho" : "lista") : "inicio") : PODE.reduce((t, f) => f(t), id);
-  addEventListener("popstate", ev => { const id = permitida(location.hash.slice(1)); semTroca = !!ev.hasUAVisualTransition; acoes.ir(id, true); semTroca = false; if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); });
+  addEventListener("popstate", () => { const id = permitida(location.hash.slice(1)); acoes.ir(id, true); if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); });
   app.addEventListener("input", ev => {
     const { campo: k, preco: p } = ev.target.dataset;
     if (k) { E[k] = ev.target.value; if (E.tela === "inicio") { por("erro", ""); app.querySelector("#dinheiro").removeAttribute("aria-invalid"); } } else if (p) E.precos[p] = ev.target.value; else return;
@@ -345,5 +376,5 @@
     }
   });
   globalThis.APP = { D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
-  document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar(); history.replaceState(null, "", "#" + E.tela); });
+  document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
 })();
