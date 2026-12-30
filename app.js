@@ -89,12 +89,13 @@
     el.classList.toggle("comeca", cheio > 0); el.classList.toggle("limpo", cheio >= 1);
     const bico = el.querySelector("u"); if (bico) { bico.style.transform = `translateX(${cheio * bico.parentNode.offsetWidth}px)`; bico.style.opacity = cheio > 0 ? 1 : 0; }
   }
+  let pronta = false; // no Voltar do aparelho a tela já aparece pronta, sem animar
   // Limpa aos poucos. Se o valor muda no meio, continua de onde está.
   function limparSofa() {
     const el = app.querySelector(".sofa"); cancelAnimationFrame(quadro); clearTimeout(garante); if (!el) return;
     const tipo = el.dataset.tipo, ate = el.dataset.valor.split(",").map(Number), de = (LIMPO[tipo]?.length === ate.length ? LIMPO[tipo] : ate.map(() => 0)).map(v => Math.min(v, el.querySelectorAll(".almofada").length));
     const fim = () => { cancelAnimationFrame(quadro); LIMPO[tipo] = ate; pintar(el, ate); };
-    if (calmo.matches || de.every((v, i) => v === ate[i])) return fim();
+    if (calmo.matches || pronta || de.every((v, i) => v === ate[i])) return fim();
     const dura = 650 + 250 * Math.min(2, Math.max(...ate.map((v, i) => Math.abs(v - de[i])))), t0 = performance.now(); pintar(el, de);
     quadro = requestAnimationFrame(function passo(t) {
       const x = Math.min(1, Math.max(0, (t - t0) / dura)), e = x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2, v = ate.map((a, i) => de[i] + (a - de[i]) * e);
@@ -241,11 +242,12 @@
   function tocar(el, ja = 0) { if (toque?.x) { el.style.setProperty("--tx", toque.x); el.style.setProperty("--ty", toque.y); } el.classList.remove("toque"); void el.offsetWidth; el.style.setProperty("--ja", `-${ja}ms`); el.classList.add("toque"); setTimeout(() => el.classList.remove("toque"), 620 - ja); }
   app.addEventListener("pointerdown", ev => {
     const el = ev.target.closest(APERTA); toque = null; if (!el || el.disabled) return;
-    const { acao, id } = el.dataset, q = el.getBoundingClientRect(); toque = { el, x: `${(ev.clientX - q.left) / q.width * 100}%`, y: `${(ev.clientY - q.top) / q.height * 100}%`, t: performance.now(), sel: acao ? `[data-acao="${acao}"]${id ? `[data-id="${CSS.escape(id)}"]` : ""}` : "" }; tocar(el);
+    const { acao, id } = el.dataset, q = el.getBoundingClientRect(); toque = { el, x: `${(ev.clientX - q.left) / q.width * 100}%`, y: `${(ev.clientY - q.top) / q.height * 100}%`, t: performance.now(), tela: E.tela, menu: !!el.closest(".menu"), sel: acao ? `${el.closest(".menu") ? ".menu " : el.closest("main") ? "main " : ".painel "}[data-acao="${acao}"]${id ? `[data-id="${CSS.escape(id)}"]` : ""}` : "" }; tocar(el);
   });
   app.addEventListener("pointercancel", () => { toque?.el.classList.remove("toque"); toque = null; }); // o dedo só estava rolando a tela
   app.addEventListener("touchstart", () => {}, { passive: true }); // o Safari só aplica :active com isto
-  function continuarToque() { const ja = toque ? Math.round(performance.now() - toque.t) : 999, el = ja < 400 && toque.sel && app.querySelector(toque.sel); if (el) tocar(el, ja); }
+  // Só na mesma tela ou no menu: noutra tela, um botão de mesmo destino acenderia sozinho, como um segundo clique
+  function continuarToque() { const ja = toque ? Math.round(performance.now() - toque.t) : 999, el = ja < 400 && toque.sel && (toque.menu || toque.tela === E.tela) && app.querySelector(toque.sel); if (el) tocar(el, ja); }
 
   // Troca de tela: a extratora atravessa e "limpa" a tela antiga, revelando a nova
   const SAI = "cubic-bezier(.23,1,.32,1)"; let saindo = null;
@@ -254,7 +256,9 @@
     const d = document.createElement("div"), y = scrollY, nav = app.querySelector("nav"), lado = nav && nav.offsetHeight > innerHeight / 2 ? nav.offsetWidth : 0;
     d.className = "saindo" + (E.pronto ? " com-nav" : ""); d.inert = true; d.setAttribute("aria-hidden", "true"); d.style.left = lado + "px"; d.style.width = app.clientWidth - lado + "px";
     d.innerHTML = '<div class="folha"><div class="corte"><div class="foto"></div></div><b></b></div>'; const foto = d.querySelector(".foto"); foto.style.setProperty("--y", y + "px");
-    for (const s of [".painel", "main"]) { const o = app.querySelector(s), c = o.cloneNode(true), de = o.querySelectorAll("input,textarea"); c.querySelectorAll("input,textarea").forEach((i, k) => { if (i.type === "file") return; i.value = de[k].value; i.checked = de[k].checked; }); c.querySelector("#mini")?.remove(); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(i => i.removeAttribute("id")); foto.append(c); }
+    for (const s of [".painel", "main"]) { const o = app.querySelector(s), c = o.cloneNode(true), de = o.querySelectorAll("input,textarea"); c.querySelectorAll("input,textarea").forEach((i, k) => { if (i.type === "file") return; i.value = de[k].value; i.checked = de[k].checked; }); c.querySelector("#mini")?.remove(); // o efeito do botão tocado segue de onde estava; do zero, parecia clique duplo
+      c.querySelectorAll(".toque").forEach(i => i.style.setProperty("--ja", `-${toque ? Math.round(performance.now() - toque.t) : 620}ms`));
+      c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(i => i.removeAttribute("id")); foto.append(c); }
     return d;
   }
   function trocar(d, volta) {
@@ -351,7 +355,8 @@
   // O botão Voltar do celular volta uma tela, em vez de fechar a ferramenta
   const PODE = []; // a Parte 2 diz quais telas dependem de um orçamento aberto
   const permitida = id => !E.pronto || !TELAS.includes(id) ? (E.pronto ? (atende() ? "trabalho" : "lista") : "inicio") : PODE.reduce((t, f) => f(t), id);
-  addEventListener("popstate", () => { const id = permitida(location.hash.slice(1)); acoes.ir(id, true); if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); });
+  // Quem volta rápido pega a ida ainda animando: encerra tudo antes, para o Safari liberar a tela logo
+  addEventListener("popstate", () => { const id = permitida(location.hash.slice(1)); saindo?.remove(); saindo = null; app.getAnimations({ subtree: true }).forEach(a => a.cancel()); pronta = true; try { acoes.ir(id, true); } finally { pronta = false; } if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id); });
   app.addEventListener("input", ev => {
     const { campo: k, preco: p } = ev.target.dataset;
     if (k) { E[k] = ev.target.value; if (E.tela === "inicio") { por("erro", ""); app.querySelector("#dinheiro").removeAttribute("aria-invalid"); } } else if (p) E.precos[p] = ev.target.value; else return;
