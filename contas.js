@@ -97,5 +97,7 @@
     return { tudo, este, livre, passado: mes(-1), falta, pago: kit > 0 && falta === 0, alvo, parte: alvo ? Math.min(1, feito / total) : 0, faltaMeta: cent(Math.max(0, meta - feito)), mais: falta && tudo.sobra > 0 ? Math.ceil(falta / (tudo.sobra / tudo.n) - 1e-9) : null };
   }
 
-  globalThis.CONTAS = { trabalho, cent, ler, caminhos, recomendado, conta, sugerir, orcamento, corrigir };
+  // O sofá limpa sempre da esquerda para a direita, pelo total feito, mesmo que a pessoa marque uma semana lá na frente
+  const almofadas = (feito, tudo, n) => Array.from({ length: n }, (_, i) => Math.min(1, Math.max(0, (tudo ? feito / tudo : 0) * n - i)));
+  globalThis.CONTAS = { almofadas, trabalho, cent, ler, caminhos, recomendado, conta, sugerir, orcamento, corrigir };
 })();

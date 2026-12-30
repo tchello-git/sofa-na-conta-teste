@@ -174,11 +174,13 @@
     if (cfg.cuidados.trim()) blocos.push(["texto", "Cuidados depois", cfg.cuidados.trim()]);
     return { titulo: o.cliente.trim() ? `Proposta para ${o.cliente.trim()}` : "Proposta", quem: [APP.E.nome.trim(), cfg.telefone.trim(), dia.toLocaleDateString("pt-BR")].filter(Boolean).join(" · "), blocos, total: rs(r.total), validade: `Válida até ${fim.toLocaleDateString("pt-BR")}` };
   }
-  const emTexto = p => [`*${p.titulo}*`, p.quem, ...p.blocos.map(([t, nome, x]) => `\n*${nome}*\n` + (t === "texto" ? x : x.map(l => `${l.nome}: ${l.valor}${l.motivo ? `\n_${l.motivo}_` : ""}`).join("\n") + `\n*Total: ${p.total}*`)), `\n${p.validade}`].join("\n");
+  // Serve à proposta e aos documentos do Kit. Blocos: "texto", "valores" e "assinatura"
+  const emTexto = p => [`*${p.titulo}*`, p.quem, ...p.blocos.map(([t, nome, x]) => t === "assinatura" ? `\n${x.nome}` : `\n*${nome}*\n` + (t === "texto" ? x : x.map(l => `${l.nome}: ${l.valor}${l.motivo ? `\n_${l.motivo}_` : ""}`).join("\n") + (p.total ? `\n*Total: ${p.total}*` : ""))), ...(p.validade ? [`\n${p.validade}`] : [])].join("\n");
+  const papel = p => `<article class="papel"><header><h2>${h(p.titulo)}</h2><p>${h(p.quem)}</p></header>${p.blocos.map(([t, nome, x]) => t === "assinatura" ? `<div class="assina"><svg viewBox="0 0 600 200" aria-hidden="true"><path d="${x.traco}"/></svg><p>${h(x.nome)}</p></div>` : `<h3>${nome}</h3>` + (t === "texto" ? `<p class="corrido">${h(x)}</p>` : `<table>${x.map(l => `<tr><td>${h(l.nome)}${l.motivo ? `<br><small>${h(l.motivo)}</small>` : ""}</td><td>${l.valor}</td></tr>`).join("")}${p.total ? `<tr class="soma"><td>Total</td><td>${p.total}</td></tr>` : ""}</table>`)).join("")}${p.validade ? `<p class="dica" style="margin-top:16px">${p.validade}</p>` : ""}</article>`;
   telas.proposta = () => {
     const o = orc(), p = conteudo(o);
     return passos(2) + topo("Proposta pronta para enviar", "O cliente vê o preço e o motivo, nunca os seus custos.", botao("enviar", "", "Enviar imagem", "principal sol")) + `<main>
-      <article class="papel"><header><h2>${h(p.titulo)}</h2><p>${h(p.quem)}</p></header>${p.blocos.map(([t, nome, x]) => `<h3>${nome}</h3>` + (t === "texto" ? `<p class="corrido">${h(x)}</p>` : `<table>${x.map(l => `<tr><td>${h(l.nome)}${l.motivo ? `<br><small>${h(l.motivo)}</small>` : ""}</td><td>${l.valor}</td></tr>`).join("")}<tr class="soma"><td>Total</td><td>${p.total}</td></tr></table>`)).join("")}<p class="dica" style="margin-top:16px">${p.validade}</p></article>
+      ${papel(p)}
       ${APP.E.nome.trim() ? "" : `<p class="alerta">Falta o seu nome. Preencha em Meus preços, nos textos da proposta.</p>`}
       ${botao("copiarProposta", "", "Copiar em texto", "leve cheio")}
       <section><div data-h="validade">${o.situacao === "rascunho" ? rotulo("Validade em dias", "", cx("orc.validade", "", 'inputmode="numeric" maxlength="3"')) : ""}</div>
@@ -195,6 +197,7 @@
       if (pinta) { x.fillStyle = "#fff"; x.fillRect(0, 0, L, cv.height); x.fillStyle = "#0f4a4c"; x.fillRect(0, 0, L, pinta); x.fillStyle = "#ffe9a81a"; for (const i of [640, 830]) { x.beginPath(); x.moveTo(i + 90, 0); x.lineTo(i + 260, 0); x.lineTo(i + 170, pinta); x.lineTo(i, pinta); x.fill(); } x.fillStyle = "#d8f1ea"; x.fillRect(0, pinta - 18, L, 18); }
       y = 44; linha(p.titulo, "700 62px", "#fff", 70); y += 6; linha(p.quem, "400 32px", "#d3e2df", 46); y += 60; const cab = y;
       for (const [t, nome, v] of p.blocos) {
+        if (t === "assinatura") { y += 40; if (pinta && v.traco) { x.save(); x.translate(M, y); x.scale(.9, .9); x.strokeStyle = "#10282b"; x.lineWidth = 5; x.lineCap = x.lineJoin = "round"; x.stroke(new Path2D(v.traco)); x.restore(); } y += 184; if (pinta) { x.fillStyle = "#718986"; x.fillRect(M, y, 540, 2); } linha(v.nome, "400 30px", "#4a6164", 44); continue; }
         y += 34; linha(nome, "700 38px", "#08665c", 48); y += 6;
         if (t === "texto") { linha(v, "400 33px", "#10282b", 46); continue; }
         for (const l of v) {
@@ -202,12 +205,27 @@
           if (pinta) { x.textAlign = "right"; x.font = `700 34px ${F}`; x.fillText(l.valor, L - M, ini + 50); x.textAlign = "left"; }
           if (l.motivo) linha(l.motivo, "400 28px", "#4a6164", 38, 660); y += 14; if (pinta) { x.fillStyle = "#d5dfdd"; x.fillRect(M, y, L - 2 * M, 2); }
         }
+        if (!p.total) continue;
         y += 70; if (pinta) { x.fillStyle = "#10282b"; x.font = `700 52px ${T}`; x.fillText("Total", M, y); x.textAlign = "right"; x.fillText(p.total, L - M, y); x.textAlign = "left"; } y += 14;
       }
-      y += 26; linha(p.validade, "400 32px", "#4a6164", 46); return [y + 60, cab];
+      if (p.validade) { y += 26; linha(p.validade, "400 32px", "#4a6164", 46); } return [y + 60, cab];
     }
     const [alt, cab] = passada(0); cv.width = L; cv.height = alt; passada(cab); return cv;
   }
+
+  async function enviarImagem(p, arquivo, bt) {
+    if (bt.disabled) return; bt.disabled = true; bt.textContent = "Preparando a imagem…";
+    const pronto = () => { bt.disabled = false; bt.textContent = "Enviar imagem"; };
+    try { await Promise.all(['700 40px "National Park"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map(f => document.fonts.load(f))); } catch {}
+    desenhar(p).toBlob(async b => {
+      pronto();
+      if (!b) return avisar("Não consegui criar a imagem. Use Copiar em texto.");
+      const f = new File([b], arquivo, { type: "image/png" });
+      if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+      const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Imagem salva nos downloads");
+    }, "image/png");
+  }
+  APP.documento = { conteudo, papel, emTexto, desenhar, enviar: enviarImagem };
 
   telas.treino = () => {
     if (treino?.visto) { const T = treino, c = D.casos[T.caso], r = T.visto, fim = T.caso === D.casos.length - 1;
@@ -251,18 +269,7 @@
     },
     apagarOrc() { if (confirm("Apagar este orçamento? Não dá para desfazer.")) { APP.E.orcs = APP.E.orcs.filter(o => o.id !== APP.E.orc); APP.E.orc = ""; acoes.ir("orcar"); } },
     copiarProposta() { copiarTexto(emTexto(conteudo(orc()))); },
-    async enviar() {
-      const bt = app.querySelector("[data-acao=enviar]"); if (bt.disabled) return; bt.disabled = true; bt.textContent = "Preparando a imagem…";
-      const pronto = () => { bt.disabled = false; bt.textContent = "Enviar imagem"; };
-      try { await Promise.all(['700 40px "National Park"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map(f => document.fonts.load(f))); } catch {}
-      desenhar(conteudo(orc())).toBlob(async b => {
-        pronto();
-        if (!b) return avisar("Não consegui criar a imagem. Use Copiar em texto.");
-        const f = new File([b], "proposta.png", { type: "image/png" });
-        if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-        const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Imagem salva nos downloads");
-      }, "image/png");
-    },
+    enviar() { enviarImagem(conteudo(orc()), "proposta.png", app.querySelector("[data-acao=enviar]")); },
     calcKm() {
       const l = n(document.getElementById("litro").value), f = n(document.getElementById("faz").value), m = z(document.getElementById("manut").value);
       if (!l || !f) return avisar("Preencha o preço do litro e os km por litro.");

@@ -290,3 +290,8 @@ main:focus{outline:0}
 .balao mark{background:none;color:var(--acao);font-weight:700}
 #amostra{margin-top:20px}
 .versao{margin-top:24px;text-align:center}
+/* Documentos do Kit Profissionalização */
+.previa{margin:32px 0 14px}#papel+.leve{margin-top:16px}
+.assina{margin-top:20px;max-width:280px}.assina p{border-top:1px solid var(--borda);padding-top:6px;color:var(--apoio);font-size:15px;overflow-wrap:anywhere}
+.assina svg,.quadro{display:block;width:100%;aspect-ratio:3;fill:none;stroke:var(--tinta);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.quadro{margin:12px 0;border:1.5px dashed var(--borda);border-radius:var(--raio);background:var(--papel);touch-action:none;cursor:crosshair}

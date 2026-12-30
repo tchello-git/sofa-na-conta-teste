@@ -11,11 +11,11 @@
   const partes = {
     mensagens20: { nome: "20 mensagens para conseguir os primeiros serviços", pronta: true },
     ideias: { nome: "10 ideias de antes e depois", pronta: true },
-    retorno: { nome: "Retorno para orçamento sem resposta", pronta: false },
-    posservico: { nome: "Cuidados e lembrete para refazer", pronta: false },
-    recibo: { nome: "Recibo do serviço", pronta: false },
-    garantia: { nome: "Termo de garantia do serviço", pronta: false },
-    tabela: { nome: "Tabela de preços para mandar ao cliente", pronta: false }
+    retorno: { nome: "Retorno para orçamento sem resposta", pronta: true },
+    posservico: { nome: "Cuidados e lembrete para refazer", pronta: true },
+    recibo: { nome: "Recibo do serviço", pronta: true },
+    garantia: { nome: "Termo de garantia do serviço", pronta: true },
+    tabela: { nome: "Tabela de preços para mandar ao cliente", pronta: true }
   };
   const extras = Object.keys(produtos).filter(p => p !== "principal");
   // Aceita só produtos que existem. O kit já contém os textos essenciais, então os dois juntos viram só o kit.

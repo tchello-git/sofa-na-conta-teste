@@ -180,7 +180,7 @@
     plano() {
       const n = D.plano.map(([, l], i) => l.filter((_, j) => E.feitos[`plano${i}-${j}`]).length), tudo = D.plano.reduce((s, [, l]) => s + l.length, 0), feito = n.reduce((a, b) => a + b, 0);
       n.forEach((v, i) => por("sem" + i, `${v} de ${D.plano[i][1].length}`));
-      por("andamento", topo(feito === tudo ? "Plano completo" : "Seu plano de 30 dias", "Uma semana por vez, do kit ao primeiro serviço.", sofa("plano", n.map((v, i) => ({ nome: `Semana ${i + 1}`, valor: `${v}/${D.plano[i][1].length}`, classe: v === D.plano[i][1].length ? "cabe" : "" })), n.map((v, i) => v / D.plano[i][1].length)) + `<p class="legenda">${feito} de ${tudo} tarefas feitas</p>`));
+      por("andamento", topo(feito === tudo ? "Plano completo" : "Seu plano de 30 dias", "Uma semana por vez, do kit ao primeiro serviço.", sofa("plano", n.map((v, i) => ({ nome: `Semana ${i + 1}`, valor: `${v}/${D.plano[i][1].length}`, classe: v === D.plano[i][1].length ? "cabe" : "" })), C.almofadas(feito, tudo, n.length)) + `<p class="legenda">${feito} de ${tudo} tarefas feitas</p>`));
     },
     lista() {
       const { todos, atual: c, variantes, recDe } = situacao();
@@ -236,9 +236,9 @@
 
   const atende = () => E.fase === "atender";
   const MENUS = { atender: [["trabalho", "Início"], ["orcar", "Orçar"], ["precos", "Preços"], ["cliente", "Mensagens"], ["mais", "Mais"]], comecar: [["lista", "Kit"], ["conta", "Conta"], ["plano", "Plano"], ["orcar", "Orçar"], ["mais", "Mais"]] };
-  const DENTRO = { numeros: "orcar", avaliar: "orcar", preco: "orcar", proposta: "orcar", treino: "orcar" };
+  const DENTRO = { numeros: "orcar", avaliar: "orcar", preco: "orcar", proposta: "orcar", treino: "orcar", recibo: "orcar", garantia: "orcar", tabela: "orcar" };
   const aba = t => MENUS[E.fase].some(m => m[0] === t) ? t : t === "servico" ? (atende() ? "trabalho" : "plano") : { cliente: "plano", precos: "orcar" }[t] || DENTRO[t] || t;
-  const VOLTAS = { cliente: () => atende() ? null : ["plano", "Plano"] }, TITULOS = { inicio: "Começar", lista: "Kit de trabalho", conta: "Conta", plano: "Plano de 30 dias", cliente: "Mensagens", mais: "Mais", orcar: "Orçamentos", numeros: "Meus números", precos: "Meus preços", avaliar: "Avaliação", preco: "Preço e sobra", proposta: "Proposta", treino: "Treino", trabalho: "Meu trabalho", servico: "Registrar serviço" };
+  const VOLTAS = { cliente: () => atende() ? null : ["plano", "Plano"] }, TITULOS = { inicio: "Começar", lista: "Kit de trabalho", conta: "Conta", plano: "Plano de 30 dias", cliente: "Mensagens", mais: "Mais", orcar: "Orçamentos", numeros: "Meus números", precos: "Meus preços", avaliar: "Avaliação", preco: "Preço e sobra", proposta: "Proposta", treino: "Treino", trabalho: "Meu trabalho", servico: "Registrar serviço", recibo: "Recibo", garantia: "Garantia do serviço", tabela: "Tabela de preços" };
   // A barrinha com o resultado só aparece quando o resultado sai da tela
   const olho = "IntersectionObserver" in window ? new IntersectionObserver(([x]) => { const m = document.getElementById("mini"); if (m) m.hidden = x.isIntersecting || !m.innerHTML; }, { rootMargin: "-120px 0px 0px" }) : null;
   // Resposta ao toque: começa quando o dedo encosta e continua se a tela for refeita
@@ -289,7 +289,7 @@
   const lugar = t => MENUS[E.fase].findIndex(m => m[0] === aba(t));
 
   // Posição e listas abertas de cada tela, para quem volta continuar de onde estava
-  const MEMO = {}, chave = t => t + (["avaliar", "preco", "proposta"].includes(t) ? E.orc || "" : ""), nomeDe = d => [...d.querySelector("summary").childNodes].filter(n => n.nodeName !== "B").map(n => n.textContent).join("").trim();
+  const MEMO = {}, chave = t => t + (["avaliar", "preco", "proposta"].includes(t) ? E.orc || "" : ["recibo", "garantia"].includes(t) ? E.kp.de : ""), nomeDe = d => [...d.querySelector("summary").childNodes].filter(n => n.nodeName !== "B").map(n => n.textContent).join("").trim();
   const listas = () => Object.fromEntries([...app.querySelectorAll("main details")].map(d => [nomeDe(d), d.open && !d.classList.contains("fechando")]));
   const lembrar = () => { if (app.querySelector("main")) MEMO[chave(E.tela)] = { y: scrollY, listas: listas() }; };
   // modo: "topo" (tela nova), "volta" (retoma a posição), "pop" (Voltar do aparelho) ou vazio (mesma tela, sem sair do lugar)
@@ -312,7 +312,11 @@
       app.querySelector("h1")?.focus({ preventScroll: true });
     } else {
       if (volta) app.querySelector(volta)?.focus({ preventScroll: true });
-      const n = seletor && app.querySelector(seletor); scrollTo(0, y0); if (n && ref !== undefined) { const pulo = n.getBoundingClientRect().top - ref; if (Math.abs(pulo) >= 1) scrollBy(0, pulo); }
+      const n = seletor && app.querySelector(seletor), corpo = app.querySelector("main"); scrollTo(0, y0);
+      const pulo = n && ref !== undefined ? n.getBoundingClientRect().top - ref : y0 - scrollY;
+      // Perto do fim, se a página encurta, o navegador puxa a tela. O piso guarda só o espaço que falta para o ponto tocado ficar parado
+      corpo.style.minHeight = Math.ceil(scrollY + pulo + innerHeight - (document.documentElement.scrollHeight - corpo.offsetHeight)) + "px";
+      if (Math.abs(pulo) >= 1) scrollBy(0, pulo);
       app.querySelectorAll("[data-h]").forEach(e => { const de = alturas[e.dataset.h]; if (de !== undefined && (!n || e.contains(n) || !(e.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))) crescer(e, de, e.offsetHeight); });
     }
     continuarToque();
