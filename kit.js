@@ -35,7 +35,14 @@
   const somar = (data, dias) => { const m = DATA.exec(data); return m ? iso(new Date(+m[1], m[2] - 1, +m[3] + dias)) : ""; }, br = data => { const m = DATA.exec(data); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
   // Quem foi atendido há mais de X meses e ainda não recebeu o lembrete
   function lembrar(servicos, meses, feitos, agora = Date.now()) { if (!(meses >= 1)) return []; const d = new Date(agora); d.setMonth(d.getMonth() - Math.floor(meses)); return servicos.filter(s => s.data <= d.getTime() && !feitos.includes(s.data)).sort((a, b) => a.data - b.data); }
-  globalThis.KIT = { retorno, pos, GARANTIA, extenso, somar, br, iso, lembrar };
+  // Traço do SVG. No documento, a assinatura encolhe para caber em 600 x 200, encostada na linha, sem deformar
+  const caminho = l => l.map(r => { let d = ""; for (let i = 0; i < r.length; i += 2) d += `${i ? "L" : "M"}${r[i]} ${r[i + 1]}`; return r.length === 2 ? d + "l1 1" : d; }).join("");
+  function encaixar(l) {
+    const p = [[], []]; l.forEach(r => r.forEach((v, i) => p[i % 2].push(v))); if (!p[0].length) return [];
+    const x = Math.min(...p[0]), fim = Math.max(...p[1]), s = Math.min(1, 580 / (Math.max(...p[0]) - x || 1), 180 / (fim - Math.min(...p[1]) || 1));
+    return l.map(r => r.map((v, i) => Math.round(i % 2 ? 190 - (fim - v) * s : 10 + (v - x) * s)));
+  }
+  globalThis.KIT = { encaixar, retorno, pos, GARANTIA, extenso, somar, br, iso, lembrar };
   if (typeof APP === "undefined") return; // testes.js só confere textos e contas
 
   const { D, C, app, h, rs, topo, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, TELAS, LIMPEZAS, VOLTAS, PODE, atende, orcamentos: O, documento } = APP;
@@ -65,8 +72,7 @@
   const doc = () => ({ ...Object.fromEntries(CAMPOS.map(c => [c, ""])), ...base(orcDe()), ...K().docs[K().de] });
   const gar = () => ({ prazo: "", cobre: GARANTIA.cobre, nao: GARANTIA.nao, fazer: GARANTIA.fazer, ...K().gar });
   const ou = (v, t) => v.trim() || `[${t}]`, eu = () => ou(APP.E.nome, "seu nome"), tel = () => APP.E.cfg.telefone.trim(), quem = (...l) => l.filter(Boolean).join(" · ");
-  const traco = () => K().assina.map(r => { let d = ""; for (let i = 0; i < r.length; i += 2) d += `${i ? "L" : "M"}${r[i]} ${r[i + 1]}`; return r.length === 2 ? d + "l1 1" : d; }).join("");
-  const assinatura = () => ["assinatura", "", { nome: eu(), traco: traco() }];
+  const assinatura = () => ["assinatura", "", { nome: eu(), traco: caminho(encaixar(K().assina)) }];
   const CONTEUDO = {
     recibo() {
       const d = doc(), v = C.ler(d.valor);
@@ -106,7 +112,7 @@
   const bt = (acao, id, t, cl = "leve") => `<button class="${cl}" data-acao="${acao}" ${id ? `data-id="${id}"` : ""}>${t}</button>`;
   const enviar = bt("enviarDoc", "", "Enviar imagem", "principal sol");
   const deMim = (cidade, documento) => `<section><h2>Quem faz o serviço</h2><p class="dica">Preencha uma vez. Vale para todos os documentos.</p>${rotulo("Seu nome", "", meu("nome", APP.E.nome, "data-campo", 'maxlength="40" autocomplete="name"'))}${rotulo("Seu telefone", "", meu("cfg.telefone", APP.E.cfg.telefone, "data-c", 'type="tel" maxlength="30" autocomplete="tel"'))}
-    ${cidade ? rotulo("Sua cidade", "", meu("cidade", APP.E.cidade, "data-campo", 'maxlength="40" autocomplete="off"')) : ""}${documento ? rotulo("Seu CPF ou CNPJ", "Opcional.", cx("meuDoc", 'maxlength="20"')) + `<details><summary>Sua assinatura <b id="assinou"></b></summary><p class="dica">Assine com o dedo. Fica guardada só neste aparelho. Sem ela, o documento sai com a linha para assinar à mão.</p><svg class="quadro" viewBox="0 0 600 200" role="img" aria-label="Espaço para assinar com o dedo"><path></path></svg><div class="botoes">${bt("limparAssina", "", "Apagar assinatura")}</div></details>` : ""}</section>`;
+    ${cidade ? rotulo("Sua cidade", "", meu("cidade", APP.E.cidade, "data-campo", 'maxlength="40" autocomplete="off"')) : ""}${documento ? rotulo("Seu CPF ou CNPJ", "Opcional.", cx("meuDoc", 'maxlength="20"')) + `<details><summary>Sua assinatura <b id="assinou"></b></summary><p class="dica">Assine com o dedo. Fica guardada só neste aparelho. Sem ela, o documento sai com a linha para assinar à mão.</p><div class="quadro" role="img" aria-label="Espaço para assinar com o dedo"><svg viewBox="0 0 600 400" aria-hidden="true"><path></path></svg></div><div class="botoes">${bt("limparAssina", "", "Apagar assinatura")}</div></details>` : ""}</section>`;
   const fim = `<h2 class="previa">Como o cliente recebe</h2><div id="papel"></div>${bt("copiarDoc", "", "Copiar em texto", "leve cheio")}`;
   const outro = () => orcDe() ? "" : `<div class="botoes">${bt("outroCliente", "", "Limpar para outro cliente")}</div>`;
   telas.recibo = () => { const d = doc(); return topo("Recibo", orcDe() ? "Os dados vieram do orçamento. Confira antes de mandar." : "Preencha e mande para quem pagou.", enviar) + `<main>
@@ -120,7 +126,14 @@
   telas.tabela = () => { const l = comPreco(); return topo("Tabela de preços", "Os valores vêm de Meus preços. Mudou lá, muda aqui.", l.length ? enviar : "") + `<main>
     <section><h2>O que mostrar</h2>${l.length ? `<p class="dica">Toque para tirar ou colocar uma peça.</p><div class="fichas">${l.map(([i, t]) => `<button class="ficha" data-acao="naTabela" data-id="${i}" aria-pressed="${!K().fora.includes(i)}">${t}</button>`).join("")}</div>${rotulo("Recado no fim", "Opcional.", `<textarea class="area" name="obs" data-k="obs" rows="2" maxlength="300" placeholder="Ex.: atendo de segunda a sábado">${h(K().obs)}</textarea>`)}` : `<p class="dica">Você ainda não colocou nenhum preço.</p>`}<div class="botoes">${bt("ir", "precos", l.length ? "Mudar preços" : "Preencher meus preços")}</div></section>
     ${l.length ? deMim(true, false) + fim : ""}</main>`; };
-  function assinar() { const q = app.querySelector(".quadro path"); if (q) q.setAttribute("d", traco()); por("assinou", K().assina.length ? "✓ Pronta" : "Falta"); }
+  // Dentro do quadro o dedo só desenha. O CSS touch-action sozinho não basta em todo aparelho; e o
+  // aviso ao navegador fica só no quadro, porque no app inteiro deixaria a rolagem lenta.
+  const segurar = ev => { if (ev.cancelable) ev.preventDefault(); };
+  function assinar() {
+    const q = app.querySelector(".quadro"); if (q) q.firstChild.firstChild.setAttribute("d", caminho(K().assina));
+    if (q && !q.presa) { q.presa = true; for (const t of ["touchstart", "touchmove"]) q.addEventListener(t, segurar, { passive: false }); }
+    por("assinou", K().assina.length ? "✓ Pronta" : "Falta");
+  }
   for (const t of DOCS) partes[t] = () => { por("papel", documento.papel(CONTEUDO[t]())); assinar(); };
 
   // ---- Mensagens ----
@@ -189,9 +202,9 @@
   app.addEventListener("input", ev => { const c = ev.target.dataset.k; if (!c) return; guardar(c, ev.target.value); partes[APP.E.tela]?.(); });
 
   // Assinar com o dedo: guarda os pontos do traço, não uma foto
-  let risco = null;
-  const ponto = ev => { const q = ev.target.closest(".quadro").getBoundingClientRect(), n = (v, m) => Math.round(Math.min(m, Math.max(0, v))); risco.push(n((ev.clientX - q.left) / q.width * 600, 600), n((ev.clientY - q.top) / q.height * 200, 200)); app.querySelector(".quadro path").setAttribute("d", traco()); };
-  app.addEventListener("pointerdown", ev => { const q = ev.target.closest(".quadro"); if (!q || risco || K().assina.length >= 40) return; q.setPointerCapture(ev.pointerId); risco = []; K().assina.push(risco); ponto(ev); });
-  app.addEventListener("pointermove", ev => { if (risco && ev.target.closest(".quadro") && risco.length < 1200) ponto(ev); });
-  for (const t of ["pointerup", "pointercancel"]) app.addEventListener(t, () => { if (!risco) return; risco = null; salvar(); partes[APP.E.tela]?.(); });
+  let risco = null, dedo = null; // um dedo por vez: a palma ou um segundo dedo não entram no traço
+  const ponto = ev => { const q = ev.target.closest(".quadro").getBoundingClientRect(), n = (v, m) => Math.round(Math.min(m, Math.max(0, v))); risco.push(n((ev.clientX - q.left) / q.width * 600, 600), n((ev.clientY - q.top) / q.height * 400, 400)); app.querySelector(".quadro path").setAttribute("d", caminho(K().assina)); };
+  app.addEventListener("pointerdown", ev => { const q = ev.target.closest(".quadro"); if (!q || risco || K().assina.length >= 40) return; q.setPointerCapture(ev.pointerId); dedo = ev.pointerId; risco = []; K().assina.push(risco); ponto(ev); });
+  app.addEventListener("pointermove", ev => { if (risco && ev.pointerId === dedo && ev.target.closest(".quadro") && risco.length < 1200) ponto(ev); });
+  for (const t of ["pointerup", "pointercancel"]) app.addEventListener(t, ev => { if (!risco || ev.pointerId !== dedo) return; risco = null; salvar(); partes[APP.E.tela]?.(); });
 })();
