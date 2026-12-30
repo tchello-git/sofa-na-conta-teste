@@ -1,5 +1,5 @@
 (function () {
-  const D = DADOS, C = CONTAS, CHAVE = "sofa-na-conta";
+  const D = DADOS, C = CONTAS, CHAVE = "sofa-na-conta"; // nome antigo do app: não trocar, é onde estão os dados de quem já usa
   const app = document.getElementById("app"), avisoEl = document.getElementById("aviso");
   const vazio = () => ({ v: 1, pronto: false, fase: "comecar", tela: "inicio", dinheiro: "", reserva: "", tem: [], ida: "", precos: {}, caminho: "",
     preco: "", produto: "", desloc: "", taxa: "4", fixos: "", servicos: "", clientes: "2", nome: "", cidade: "", kit: "", meta: "", feitos: {}, sairEm: 0 });
@@ -71,7 +71,7 @@
     cliente: traco('<path d="M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5"/>'),
     cadeado: traco('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')
   };
-  const LOGO = `<span class="logo" translate="no"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><path d="M8 15v-3a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v3" fill="none" stroke="#0f4a4c" stroke-width="2.4"/><path d="M5 17a2.6 2.6 0 0 1 5 0v2h12v-2a2.6 2.6 0 0 1 5 0v6H5z" fill="#0f4a4c"/><path d="M13 7h6v12h-6z" fill="#ffd34d"/></svg>Sofá na Conta</span>`;
+  const LOGO = `<span class="logo" translate="no"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><path d="M8 15v-3a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v3" fill="none" stroke="#0f4a4c" stroke-width="2.4"/><path d="M5 17a2.6 2.6 0 0 1 5 0v2h12v-2a2.6 2.6 0 0 1 5 0v6H5z" fill="#0f4a4c"/><path d="M13 7h6v12h-6z" fill="#ffd34d"/></svg><span>De Sofá em Sofá</span></span>`;
   const CURTO = { alugar: "Alugar", enxuto: "Enxuto", profissional: "Profissional", tenho: "Completar" };
   // O medidor é um sofá: cada almofada é uma opção (ou semana) e fica limpa conforme o valor avança
   const LIMPO = {}; let quadro = 0, garante = 0;
@@ -306,7 +306,7 @@
     app.className = E.pronto ? "com-menu" : "sem-menu";
     app.innerHTML = `<button class="pular" data-acao="pular">Ir para o conteúdo</button><div class="painel"><div class="barra">${v ? `<button class="volta" data-acao="ir" data-id="${v[0]}">${ICONE.volta}${v[1]}</button>` : LOGO}${E.tela === "ajuda" ? "" : `<button class="volta ajudar" data-acao="ajuda">${ICONE.ajuda}Como usar</button>`}</div>${painel}${D.revisado ? "" : `<p class="revisao">Versão de teste, sem revisão profissional</p>`}</div><main id="conteudo" tabindex="-1">${resto}`
       + (E.pronto ? `<nav aria-label="Menu">${LOGO}<div class="menu">${MENUS[E.fase].map(([i, t]) => `<a href="#${i}" data-acao="ir" data-id="${i}" ${aba(E.tela) === i ? 'aria-current="page"' : ""}>${ICONE[i]}${t}</a>`).join("")}</div></nav>` : "");
-    document.title = `${TITULOS[E.tela]} | Sofá na Conta`;
+    document.title = `${TITULOS[E.tela]} | De Sofá em Sofá`;
     if (abertas) app.querySelectorAll("main details").forEach(d => { const n = nomeDe(d); if (n in abertas) d.open = abertas[n]; });
     partes[E.tela]?.(); montando = false;
     olho?.disconnect(); if (olho && document.getElementById("mini")) olho.observe(app.querySelector(".painel"));
@@ -356,7 +356,7 @@
     async copiar(i) { const t = mensagem(+i); if (await copiarTexto(t) && t.includes("[")) avisar("Copiado. Complete o que está entre colchetes"); },
     exportar() {
       const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(E)], { type: "application/json" }));
-      a.href = u; a.download = "sofa-na-conta-copia.json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Cópia guardada nos downloads");
+      a.href = u; a.download = "de-sofa-em-sofa-copia.json"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Cópia guardada nos downloads");
     },
     importar() { document.getElementById("arquivo").click(); },
     apagar() { if (confirm("Apagar tudo deste aparelho? Não dá para desfazer.")) { E = limpar({}); acoes.ir("inicio"); } }
@@ -388,10 +388,12 @@
       try {
         const x = JSON.parse(await ev.target.files[0].text()); if (x?.v !== 1) throw 0;
         if (confirm("Trocar os dados deste aparelho pelos da cópia?")) { E = limpar(x); acoes.ir(E.tela); avisar("Cópia aberta"); }
-      } catch { avisar("Esse arquivo não é uma cópia do Sofá na Conta."); }
+      } catch { avisar("Esse arquivo não é uma cópia deste app."); }
       ev.target.value = "";
     }
   });
   globalThis.APP = { EXEMPLO, D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, TITULOS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
-  document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
+  // Todos os arquivos chegaram? Sem um deles, abrir e salvar apagaria a parte dele. Arquivo novo entra aqui
+  APP.inteiro = () => !!(APP.orcamentos && telas.trabalho && APP.comprou && globalThis.CLIENTES && globalThis.KIT && globalThis.AJUDA && partes.recibo);
+  document.addEventListener("DOMContentLoaded", () => { if (globalThis.SEM_INTERNET || !APP.inteiro()) return; carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
 })();

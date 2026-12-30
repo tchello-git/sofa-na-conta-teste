@@ -6,27 +6,52 @@
 <meta name="theme-color" content="#0f4a4c">
 <meta name="robots" content="noindex">
 <meta name="description" content="Descubra o que comprar primeiro com o dinheiro que você tem e quantos serviços pagam o investimento.">
-<meta name="versao" content="0eda21">
-<title>Sofá na Conta</title>
+<meta name="versao" content="b6dbef">
+<title>De Sofá em Sofá</title>
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preload" href="fontes/national-park-700.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="fontes/instrument-sans-400.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="estilo.css?v=0eda21">
+<script>
+// Internet ruim: se faltar um arquivo, o app não começa pela metade (salvaria por cima dos dados). Tenta de novo sozinho e avisa.
+(function () {
+  var K = "tentativas", caiu = false, pronto = false, vez = 0;
+  try { vez = +sessionStorage.getItem(K) || 0; } catch (e) { vez = 9; }
+  function dizer(t, botao) {
+    var a = document.getElementById("app"); if (!a || pronto) return;
+    a.innerHTML = '<div class="carrega" role="status" style="min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#0f4a4c;color:#fff;font:18px/1.45 sans-serif;text-align:center"><p style="margin:0;max-width:30ch">' + t + "</p>" + (botao ? '<button style="min-height:52px;padding:0 28px;border:0;border-radius:12px;background:#ffd34d;color:#10282b;font:700 18px sans-serif">Tentar de novo</button>' : "") + "</div>";
+    if (botao) a.querySelector("button").onclick = function () { try { sessionStorage.removeItem(K); } catch (e) { } location.reload(); };
+  }
+  addEventListener("error", function (e) { var n = e.target && e.target.nodeName; if (n === "SCRIPT" || n === "LINK" && e.target.rel === "stylesheet") caiu = true; }, true);
+  var lento = setTimeout(function () { dizer("A internet está lenta. Seus dados estão guardados neste aparelho.", true); }, 12000);
+  document.addEventListener("DOMContentLoaded", function () {
+    clearTimeout(lento);
+    if (!caiu && window.APP && APP.inteiro()) { pronto = true; try { sessionStorage.removeItem(K); } catch (e) { } return; }
+    window.SEM_INTERNET = true;
+    if (vez >= 3) return dizer("A internet falhou e o app não carregou inteiro. Seus dados estão guardados neste aparelho.", true);
+    dizer("A internet falhou. Tentando de novo…");
+    var foi = false, ir = function () { if (foi) return; foi = true; try { sessionStorage.setItem(K, vez + 1); } catch (e) { return dizer("A internet falhou.", true); } location.reload(); };
+    if (navigator.onLine === false) { dizer("Você está sem internet. O app volta sozinho quando ela voltar.", true); addEventListener("online", ir); } else setTimeout(ir, 1000 * Math.pow(2, vez));
+  });
+  window.CARREGANDO = function () { dizer("Carregando…"); };
+})();
+</script>
+<link rel="stylesheet" href="estilo.css?v=b6dbef">
 </head>
 <body>
 <div id="app"></div>
+<script>CARREGANDO()</script>
 <div id="aviso" role="status" aria-live="polite"></div>
 <noscript>Ative o JavaScript do navegador para usar a ferramenta.</noscript>
-<script src="dados.js?v=0eda21" defer></script>
-<script src="contas.js?v=0eda21" defer></script>
-<script src="versoes.js?v=0eda21" defer></script>
-<script src="app.js?v=0eda21" defer></script>
-<script src="orcar.js?v=0eda21" defer></script>
-<script src="atender.js?v=0eda21" defer></script>
-<script src="compra.js?v=0eda21" defer></script>
-<script src="clientes.js?v=0eda21" defer></script>
-<script src="kit.js?v=0eda21" defer></script>
-<script src="ajuda.js?v=0eda21" defer></script>
-<script src="atualizar.js?v=0eda21" defer></script>
+<script src="dados.js?v=b6dbef" defer></script>
+<script src="contas.js?v=b6dbef" defer></script>
+<script src="versoes.js?v=b6dbef" defer></script>
+<script src="app.js?v=b6dbef" defer></script>
+<script src="orcar.js?v=b6dbef" defer></script>
+<script src="atender.js?v=b6dbef" defer></script>
+<script src="compra.js?v=b6dbef" defer></script>
+<script src="clientes.js?v=b6dbef" defer></script>
+<script src="kit.js?v=b6dbef" defer></script>
+<script src="ajuda.js?v=b6dbef" defer></script>
+<script src="atualizar.js?v=b6dbef" defer></script>
 </body>
 </html>

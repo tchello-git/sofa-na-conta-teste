@@ -2,7 +2,7 @@
 (function () {
   const teste = true; // mostra o seletor de versões em "Mais". Virar false antes de vender
   const produtos = {
-    principal: { nome: "Sofá na Conta", partes: [] }, // tudo o que não está em "partes" já vem no principal
+    principal: { nome: "De Sofá em Sofá", partes: [] }, // tudo o que não está em "partes" já vem no principal
     clientes: { nome: "Primeiros Clientes", partes: ["mensagens20", "ideias"] },
     profissional: { nome: "Kit Profissionalização", partes: ["retorno", "posservico", "recibo", "garantia", "tabela"] },
     textos: { nome: "Textos essenciais", partes: ["retorno", "posservico"] }

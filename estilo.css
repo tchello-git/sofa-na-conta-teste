@@ -33,8 +33,8 @@ button{cursor:pointer}
 .painel :focus-visible{outline-color:var(--sol)}
 .painel:has(.verde){--parede:#075a51}.painel:has(.amarelo){--parede:#644200}.painel:has(.vermelho){--parede:#8c330a}
 .barra{display:flex;align-items:center;min-height:64px}
-.logo{display:flex;align-items:center;gap:10px;font:700 18px/1 var(--titulo)}
-.logo svg{width:32px;height:32px;flex:none}
+.logo{text-wrap:balance;display:flex;align-items:center;gap:10px;font:700 18px/1 var(--titulo)}
+.logo span{text-wrap:balance}.logo svg{width:32px;height:32px;flex:none}
 .volta{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin-left:-8px;padding:0 12px 0 8px;border:0;border-radius:var(--raio);background:none;color:#fff;font-weight:700}
 .volta svg{width:20px;height:20px}
 .topo{padding-top:12px}
