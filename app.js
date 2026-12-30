@@ -214,9 +214,12 @@
     },
     cliente() {
       por("amostra", realce("Vai sair assim: “Oi! Aqui é {nome}, da limpeza de sofá em {cidade}.”")); // junto dos campos: com o teclado aberto, as mensagens ficam fora da tela
-      por("mensagens", D.mensagens.map(([t], i) => `<section><h2>${t}</h2><p class="balao">${realce(modelo(i))}</p><button class="leve" data-acao="copiar" data-id="${i}">Copiar mensagem</button></section>`).join(""));
+      por("mensagens", D.mensagens.map(([t], i) => `<section><h2>${t}</h2><p class="balao">${realce(modelo(i))}</p><button class="leve" data-acao="copiar" data-id="${i}">Copiar mensagem</button>${i === 1 ? exemplo() : ""}</section>`).join(""));
     }
   };
+  // Endereço com a versão: imagem nova não fica presa no celular
+  const EXEMPLO = "fotos-exemplo.png?v=" + (document.querySelector('meta[name="versao"]')?.content || "");
+  const exemplo = () => `<h3 class="exemplo">Imagem de exemplo</h3><p class="dica">Mande junto com a mensagem. O cliente vê quais fotos tirar.</p><img class="foto-exemplo" src="${EXEMPLO}" width="1080" height="1350" decoding="sync" alt="Como tirar as fotos: 1, o estofado inteiro, de frente. 2, a mancha bem de perto. 3, a etiqueta do tecido."><button class="leve" data-acao="enviarExemplo">Enviar imagem</button>`;
   const DADO = { nome: "[seu nome]", cidade: "[sua cidade]" }, dado = k => E[k].trim() || DADO[k];
   const preencher = t => t.replace(/\{(nome|cidade)\}/g, (_, k) => dado(k)), modelo = i => atende() && D.mensagens[i][2] || D.mensagens[i][1], mensagem = i => preencher(modelo(i));
   // Na tela, nome e cidade aparecem marcados, para a pessoa ver onde entraram
@@ -388,6 +391,6 @@
       ev.target.value = "";
     }
   });
-  globalThis.APP = { D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
+  globalThis.APP = { EXEMPLO, D, C, app, h, rs, campo, topo, marcas, rotulo, telas, partes, acoes, por, avisar, salvar, mostrar, copiarTexto, preencher, realce, TELAS, LIMPEZAS, VOLTAS, ICONE, PODE, atende, situacao, sofa, desmarcar, get E() { return E; } };
   document.addEventListener("DOMContentLoaded", () => { carregar(); if (E.pronto && location.hash) E.tela = permitida(location.hash.slice(1)); mostrar("topo"); history.replaceState(null, "", "#" + E.tela); });
 })();

@@ -217,13 +217,16 @@
     if (bt.disabled) return; bt.disabled = true; bt.textContent = "Preparando a imagem…";
     const pronto = () => { bt.disabled = false; bt.textContent = "Enviar imagem"; };
     try { await Promise.all(['700 40px "National Park"', '400 40px "Instrument Sans"', '700 40px "Instrument Sans"'].map(f => document.fonts.load(f))); } catch {}
-    desenhar(p).toBlob(async b => {
+    desenhar(p).toBlob(b => {
       pronto();
       if (!b) return avisar("Não consegui criar a imagem. Use Copiar em texto.");
-      const f = new File([b], arquivo, { type: "image/png" });
-      if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
-      const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Imagem salva nos downloads");
+      compartilhar(b, arquivo);
     }, "image/png");
+  }
+  async function compartilhar(b, arquivo) {
+    const f = new File([b], arquivo, { type: "image/png" });
+    if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); avisar("Imagem salva nos downloads");
   }
   APP.documento = { conteudo, papel, emTexto, desenhar, enviar: enviarImagem };
 
@@ -270,6 +273,11 @@
     apagarOrc() { if (confirm("Apagar este orçamento? Não dá para desfazer.")) { APP.E.orcs = APP.E.orcs.filter(o => o.id !== APP.E.orc); APP.E.orc = ""; acoes.ir("orcar"); } },
     copiarProposta() { copiarTexto(emTexto(conteudo(orc()))); },
     enviar() { enviarImagem(conteudo(orc()), "proposta.png", app.querySelector("[data-acao=enviar]")); },
+    // Pedido de Foto Perfeito: a imagem vai separada da mensagem, porque o WhatsApp costuma perder o texto que vai junto
+    async enviarExemplo() {
+      try { const r = await fetch(APP.EXEMPLO); if (!r.ok) throw 0; await compartilhar(await r.blob(), "fotos-exemplo.png"); }
+      catch { avisar("Não consegui abrir a imagem. Segure nela para salvar."); }
+    },
     calcKm() {
       const l = n(document.getElementById("litro").value), f = n(document.getElementById("faz").value), m = z(document.getElementById("manut").value);
       if (!l || !f) return avisar("Preencha o preço do litro e os km por litro.");
